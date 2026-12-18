@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- truly_ui's Android side (TrulyUiPlugin.kt): which app opened this one.
+     No permissions, no queries. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

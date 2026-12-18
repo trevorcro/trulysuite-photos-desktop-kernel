@@ -1,0 +1,49 @@
+name: truly_transcriber
+description: "The Truly transcriber: recordings and videos written down on the device by whisper.cpp, for Transcribe and captions in the Truly apps."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  truly_ui:
+    path: ../truly_ui
+  truly_media:
+    path: ../truly_media
+  # speechWav, the one cutter of a recording's 16 kHz pieces (2026-12-15:
+  # shared with truly_device_transcriber's device-only transcription).
+  truly_ffmpeg:
+    path: ../truly_ffmpeg
+  # whisper.cpp through whisper_ggml (MIT), patched (whisper_ggml/PATCHED.md):
+  # in packages/ since 2026-11-15, its NDK and compileSdk set in its own
+  # android/build.gradle.
+  whisper_ggml:
+    path: ../whisper_ggml
+  # The same FFmpegKit whisper_ggml brings: PlayableAudio's WAV copies.
+  ffmpeg_kit_flutter_new_audio: ^2.5.7
+  http: ^1.6.0
+  path_provider: ^2.1.6
+  record: ^7.1.1
+  shared_preferences: ^2.5.5
+  # The browser transcriber's bridge to its script (the user asked,
+  # 2026-10-28): blob addresses and the page's base address.
+  web: ^1.1.1
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # The base model, carried in every app that transcribes (the user asked,
+  # 2026-11-01: no downloads). 60 MB, kept in git (model.json beside it: its
+  # release date; fetch_transcriber_model.ps1 says when a newer one is out).
+  # Only the model file: a test candidate beside it is never carried.
+  # trulysuite_publish.ps1 leaves it out of a web app. The Camera's Play
+  # bundle carries whisper/ in an install-time asset pack, by this path
+  # (TrulySuiteCamera/android/app/build.gradle.kts, truly_play_asset_pack,
+  # 2026-12-16): moving it means changing it there.
+  assets:
+    - assets/whisper/ggml-base-q5_1.bin

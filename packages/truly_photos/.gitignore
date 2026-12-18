@@ -1,0 +1,6 @@
+.dart_tool/
+build/
+# A newer model fetched to compare (fetch_photo_models.ps1 -Download), and
+# the notice that one is out: never committed, never bundled.
+assets/models/*.candidate.*
+assets/models/newer-models.txt

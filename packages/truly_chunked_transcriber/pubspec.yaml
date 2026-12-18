@@ -1,0 +1,33 @@
+name: truly_chunked_transcriber
+description: "Recordings and videos written down a chunk at a time (30 seconds by default), each chunk kept on the device as it is done so a stopped transcription resumes."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  truly_media:
+    path: ../truly_media
+  truly_transcriber:
+    path: ../truly_transcriber
+  # The phone's own on-device recogniser, asked before Whisper for each
+  # piece (2026-11-13).
+  truly_device_transcriber:
+    path: ../truly_device_transcriber
+  path_provider: ^2.1.6
+  # The recorder's tap (RecordingTap): LiveRecordingTranscript writes a
+  # recording down as it is made (2026-11-15).
+  truly_sound_recorder:
+    path: ../truly_sound_recorder
+  # In a browser (2026-12-01): where a transcription's work in progress is
+  # kept (the setting, its card and its question).
+  truly_ui:
+    path: ../truly_ui
+  shared_preferences: ^2.5.5
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

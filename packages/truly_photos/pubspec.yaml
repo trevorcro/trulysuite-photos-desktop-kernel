@@ -1,0 +1,64 @@
+name: truly_photos
+description: "Truly Suite Photos: the phone's photos and videos searched, browsed by date, folder and place, hidden, edited. Out of truly_camera (2026-11-01)."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # What the Photos page shares with the Camera (the user asked,
+  # 2026-11-01: the browsing moved out of truly_camera, never copied): the
+  # camera roll, Camera settings, the item cards and pages, the tiles. Not
+  # truly_camera itself, so Truly Suite Photos holds no camera, microphone
+  # or Do Not Disturb permission.
+  truly_camera_roll:
+    path: ../truly_camera_roll
+  truly_ui:
+    path: ../truly_ui
+  truly_media:
+    path: ../truly_media
+  truly_ffmpeg:
+    path: ../truly_ffmpeg
+  # The advanced video editor's timeline, Edit media (the Camera's Edit
+  # media button until 2026-11-01; was truly_media_editor until 2026-11-16).
+  truly_video_editor_advanced:
+    path: ../truly_video_editor_advanced
+
+  file_selector: ^1.1.0
+  image: ^4.10.1
+  path_provider: ^2.1.6
+  share_plus: 13.3.1
+  shared_preferences: ^2.5.5
+  # The check for sensitive photos: TensorFlow Lite, its model in the app
+  # (assets/models/; the user asked, 2026-11-01: no downloads).
+  tflite_flutter: ^0.12.1
+  # Photo search: MobileCLIP run by ONNX Runtime (its model in the app),
+  # its index in SQLite (the package's build hook bundles the library).
+  flutter_onnxruntime: 1.9.0
+  sqlite3: 3.7.1
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # No Android side of its own: no permission (no INTERNET since the models
+  # are in the app, 2026-11-01). The phone's media is truly_media_library's,
+  # which the app depends on.
+  # The Camera's Play bundle carries places/ and models/ in an install-time
+  # asset pack, by these paths (TrulySuiteCamera/android/app/build.gradle.kts,
+  # truly_play_asset_pack, 2026-12-16): moving them means changing it there.
+  assets:
+    # Towns and cities for the Places filter (GeoNames, CC BY 4.0).
+    - assets/places/
+    # Photo search's MobileCLIP-S0 (Apple sample code licence) and the
+    # sensitive-photo check's open_nsfw (BSD 3-Clause), 114 MB, kept in git
+    # (the user asked, 2026-11-01). Named one by one, so models.json and a
+    # candidate (fetch_photo_models.ps1 -Download) are never bundled.
+    - assets/models/mobileclip_s0_vision.onnx
+    - assets/models/mobileclip_s0_text_int8.onnx
+    - assets/models/mobileclip_s0_tokenizer.json
+    - assets/models/open_nsfw.tflite

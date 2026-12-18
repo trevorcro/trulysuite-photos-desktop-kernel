@@ -1,0 +1,116 @@
+# Builds a Truly app for Windows on a free GitHub-hosted Windows runner from
+# its ENCRYPTED Dart kernel (2026-12-18, the user: "ONCE ANDROID KERNEL
+# PROJECTS ARE ALL WORKING PROPERLY, THEN DO THE SAME FOR WINDOWS AND THEN
+# LINUX"). Copied into each public desktop kernel repo as
+# .github/workflows/windows.yml by desktop_github_build.ps1, which also sets
+# the kernel key secret and starts it.
+#
+# The repo holds no Dart source: kernel/windows.dill.gz.enc is the app,
+# compiled for windows-x64 on the user's PC (tools\apple\kernel.ps1,
+# New-AppKernel). use_kernel.sh opens it and patches Flutter to use it
+# instead of compiling; gen_snapshot makes the app from it as usual. The C++
+# and CMake of the app and its plugins are public, as the Android repos'
+# Kotlin is. The Release folder is built as build_standalone_WINDOWS_EXE.ps1
+# builds it on the PC (not obfuscated, the whole icon font) and uploaded
+# encrypted (seal.sh); the PC packs it into the portable exe and the zip
+# (windows_package.ps1: Enigma Virtual Box is not on GitHub's runners).
+name: Windows build
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: The app's folder, e.g. TrulySuiteCamera
+        required: true
+        type: string
+      name:
+        description: The name in its files, e.g. Camera
+        required: true
+        type: string
+      build_number:
+        description: The build number (the last part of the exe's version)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # Must be the PC's Flutter exactly: the kernel's format is tied to it.
+  FLUTTER_VERSION: '3.47.5'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Prebuilt kernel
+        shell: bash
+        env:
+          TRULY_KERNEL_KEY: ${{ secrets.TRULY_KERNEL_KEY }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/use_kernel.sh" windows.dill.gz.enc
+
+      # webcrypto builds BoringSSL with NASM (as on the PC).
+      - name: NASM
+        shell: pwsh
+        run: |
+          choco install nasm -y --no-progress | Out-Null
+          if (-not (Test-Path 'C:\Program Files\NASM\nasm.exe')) { throw 'NASM did not install' }
+          'C:\Program Files\NASM' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      # Short paths (as on the PC: long ones break the native builds): the
+      # checkout is copied to C:\b and built there.
+      - name: Short path
+        shell: pwsh
+        run: |
+          robocopy $env:GITHUB_WORKSPACE C:\b /MIR /XD .git /NFL /NDL /NJH /NJS /NP | Out-Null
+          if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
+          exit 0
+
+      - name: Packages
+        shell: pwsh
+        working-directory: C:\b\${{ inputs.folder }}
+        run: flutter pub get
+
+      - name: Windows build
+        shell: pwsh
+        working-directory: C:\b\${{ inputs.folder }}
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          flutter build windows --release --no-pub --no-tree-shake-icons --build-number "$env:BUILD_NUMBER"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Collect
+        shell: pwsh
+        env:
+          FOLDER: ${{ inputs.folder }}
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'out'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item "C:\b\$env:FOLDER\build\windows\x64\runner\Release" (Join-Path $out 'Release') -Recurse
+          Get-ChildItem (Join-Path $out 'Release') | Format-Table Name, Length
+
+      # Encrypted before upload (tools\apple\seal.sh): opened on the PC. A
+      # relative path: GNU tar takes "D:\..." for a remote host.
+      - name: Seal
+        shell: bash
+        env:
+          TRULY_KERNEL_KEY: ${{ secrets.TRULY_KERNEL_KEY }}
+        run: bash .github/scripts/seal.sh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ inputs.name }}
+          path: out/
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0

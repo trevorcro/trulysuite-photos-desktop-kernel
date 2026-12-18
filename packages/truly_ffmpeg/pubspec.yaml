@@ -1,0 +1,19 @@
+name: truly_ffmpeg
+description: "The Truly apps' FFmpeg: trimming, joining, rendering, captions, filters and colours on videos, editing recordings, reading a video's length, size and frames. Moved out of truly_media so an app that only plays carries no FFmpegKit."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  ffmpeg_kit_flutter_new_audio: ^2.5.7
+  path_provider: ^2.1.6
+  truly_media:
+    path: ../truly_media
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

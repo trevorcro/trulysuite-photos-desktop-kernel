@@ -1,0 +1,24 @@
+name: truly_video_editor_minimal
+description: "The minimal video editor: one video trimmed, muted, a song under it, words and captions on it (editVideo, VideoEditPage). Shared by the Camera, Files, Truly Suite Media Editor, the advanced editor's layers and Truly One's Quick edit."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  audioplayers: ^6.8.1
+  file_selector: ^1.1.0
+  truly_media:
+    path: ../truly_media
+  truly_ffmpeg:
+    path: ../truly_ffmpeg
+  truly_ui:
+    path: ../truly_ui
+  video_player: ^2.14.0
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

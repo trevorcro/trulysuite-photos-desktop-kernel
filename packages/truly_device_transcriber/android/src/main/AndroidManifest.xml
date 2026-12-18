@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The on-device recogniser for recorded sound (2026-11-13): no permission
+     of its own. The recogniser is found through the RecognitionService
+     query below (Android 11+ package visibility). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+</manifest>

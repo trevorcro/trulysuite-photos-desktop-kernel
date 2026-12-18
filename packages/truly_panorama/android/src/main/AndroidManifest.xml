@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- truly_panorama (2026-12-16): the phone's rotation from its motion
+     sensors (game rotation vector) for placing a panorama's photos and
+     turning the viewer. NO permission at all (motion sensors need none),
+     no INTERNET: stitching is done on the phone. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

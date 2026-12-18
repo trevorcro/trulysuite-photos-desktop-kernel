@@ -1,0 +1,54 @@
+name: truly_media
+description: "The Truly apps' media: saving photos, videos and recordings to the phone, the picture viewer and the players in a chat, and the transcriber hook."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Draft files are named by a hash of what is being edited.
+  crypto: ^3.0.3
+  audioplayers: ^6.8.1
+  file_selector: ^1.1.0
+  pasteboard: ^0.5.0
+  path_provider: ^2.1.6
+  # shrinkPicture (picture_shrink.dart, 2026-12-09): a photo made smaller
+  # before it is sent; pure Dart, no permission.
+  image: ^4.10.1
+  # Saving to the gallery only (camera_media_io.dart's saveToGallery: iOS's
+  # Photos, Android's MediaStore, which needs no read permission on Android
+  # 10+). Its own manifest adds only READ_EXTERNAL_STORAGE up to Android 12.
+  # Reading the phone's library is truly_media_library's (the user asked,
+  # 2026-10-26).
+  photo_manager: ^3.12.0
+  share_plus: 13.3.1
+  truly_ui:
+    path: ../truly_ui
+  # TimedWords and the words carried inside a recording's own file
+  # (EmbeddedWords, 2026-12-15); pure Dart, re-exported.
+  truly_embedded_words:
+    path: ../truly_embedded_words
+  video_player: ^2.14.0
+  web: ^1.1.1
+  video_player_win: ^3.3.1
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  # test/picture_thumbnail_test.dart (2026-12-14).
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  # Saving recordings into the phone's Music (android/, MediaSaveChannel.kt). iOS has none of it yet.
+  # No permission to read the phone's photos: that is truly_media_library's
+  # (the user asked, 2026-10-26).
+  plugin:
+    platforms:
+      android:
+        package: org.unifiedhub.truly_media
+        pluginClass: TrulyMediaPlugin

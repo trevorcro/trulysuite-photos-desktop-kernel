@@ -1,0 +1,25 @@
+name: truly_store_screens
+description: "The store screens' test helpers (2026-12-14): what every app's tool/store_screens_test.dart needs to draw its real screens at a phone's size for Google Play and trulysuite.com (fonts, the phone's view, settling, writing a screen and its focus, a temporary app folder). A dev_dependency only, never in an app."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+  # The app's folders pointed at a temporary one (StorePaths).
+  path_provider_platform_interface: ^2.1.0
+  plugin_platform_interface: ^2.1.0
+  # A video "plays" as a still the test draws (StoreVideoPlayer), and the
+  # song players are silent (StoreAudio), as the Media Editor's test had
+  # them.
+  video_player_platform_interface: ^6.2.0
+  audioplayers_platform_interface: ^7.0.0
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

@@ -1,0 +1,21 @@
+name: truly_trash
+description: "The one trash (the user asked, 2026-11-18): deleted files kept a while in a trash folder with an index, put back where they were, deleted for good, and the one Trash screen. Used by Truly Suite Files, the Camera and Photos."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The Trash screen's tools, dialogs, bar and spacing.
+  truly_ui:
+    path: ../truly_ui
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+# No Android side and no permission (the user asked, 2026-11-18): the caller
+# hands in the folders, which it may already write.

@@ -1,0 +1,187 @@
+# Builds a Truly app for Linux on a free GitHub-hosted Ubuntu runner from its
+# ENCRYPTED Dart kernel (2026-12-18, the user: "THEN DO THE SAME FOR WINDOWS
+# AND THEN LINUX", and for trulysuite.com's Linux pill "ALL 3": a .tar.gz, an
+# AppImage and a .deb). Copied into each public desktop kernel repo as
+# .github/workflows/linux.yml by desktop_github_build.ps1, which also sets the
+# kernel key secret and starts it.
+#
+# The repo holds no Dart source: kernel/linux.dill.gz.enc is the app, compiled
+# for linux-x64 on the user's PC (tools\apple\kernel.ps1, New-AppKernel).
+# use_kernel.sh opens it and patches Flutter to use it instead of compiling.
+# Built as the Windows build is (not obfuscated, the whole icon font), then
+# packed here:
+#   TrulySuite-<name>-Linux.AppImage  (appimagetool; runs anywhere, no install)
+#   TrulySuite-<name>-Linux.deb       (trulysuite-<short>: /opt/trulysuite-<short>,
+#                                      /usr/bin/trulysuite-<short>, a menu entry)
+# both uploaded encrypted (seal.sh). The .tar.gz is made on the PC from the
+# .deb's files (tools\github\deb_to_targz.py): one file fewer down a slow line.
+name: Linux build
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: The app's folder, e.g. TrulySuiteCamera
+        required: true
+        type: string
+      name:
+        description: The name in its files, e.g. Camera
+        required: true
+        type: string
+      build_number:
+        description: The build number
+        required: true
+        type: string
+      short:
+        description: The app's short name, e.g. camera (the package is trulysuite-<short>)
+        required: true
+        type: string
+      title:
+        description: The app's name as people see it, e.g. Truly Suite Camera
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # Must be the PC's Flutter exactly: the kernel's format is tied to it.
+  FLUTTER_VERSION: '3.47.5'
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      # Flutter's Linux needs, and what the plugins link against.
+      - name: Linux packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            libsecret-1-dev libjsoncpp-dev libsqlite3-dev libnotify-dev libayatana-appindicator3-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-good \
+            libjson-glib-dev libasound2-dev libpulse-dev libunwind-dev libsoup-3.0-dev libwebkit2gtk-4.1-dev \
+            libfuse2t64 file desktop-file-utils imagemagick zsync
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Prebuilt kernel
+        env:
+          TRULY_KERNEL_KEY: ${{ secrets.TRULY_KERNEL_KEY }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/use_kernel.sh" linux.dill.gz.enc
+
+      - name: Packages
+        working-directory: ${{ inputs.folder }}
+        run: flutter pub get
+
+      - name: Linux build
+        working-directory: ${{ inputs.folder }}
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: flutter build linux --release --no-pub --no-tree-shake-icons --build-number "$BUILD_NUMBER"
+
+      - name: Packages for people
+        env:
+          FOLDER: ${{ inputs.folder }}
+          NAME: ${{ inputs.name }}
+          SHORT: ${{ inputs.short }}
+          TITLE: ${{ inputs.title }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          APP="$GITHUB_WORKSPACE/$FOLDER"
+          BUNDLE="$APP/build/linux/x64/release/bundle"
+          BIN=$(grep -oP 'set\(BINARY_NAME "\K[^"]+' "$APP/linux/CMakeLists.txt")
+          APPID=$(grep -oP 'set\(APPLICATION_ID "\K[^"]+' "$APP/linux/CMakeLists.txt")
+          PKG="trulysuite-$SHORT"
+          VER=$(grep -oP '^version:\s*\K[0-9.]+' "$APP/pubspec.yaml" || echo 1.0.0)
+          OUT="$GITHUB_WORKSPACE/out"
+          mkdir -p "$OUT"
+          ls -la "$BUNDLE"
+          test -x "$BUNDLE/$BIN"
+          ICON="$RUNNER_TEMP/$PKG.png"
+          convert "$APP/assets/icon/app_icon.png" -resize 256x256 "$ICON"
+
+          desktop() { # $1: Exec
+            cat <<EOF
+          [Desktop Entry]
+          Type=Application
+          Name=$TITLE
+          Exec=$1
+          Icon=$PKG
+          Terminal=false
+          Categories=Utility;
+          StartupWMClass=$APPID
+          EOF
+          }
+
+          # AppImage: the bundle in an AppDir, started by AppRun.
+          AD="$RUNNER_TEMP/AppDir"
+          rm -rf "$AD"; mkdir -p "$AD/usr/lib/$PKG"
+          cp -a "$BUNDLE/." "$AD/usr/lib/$PKG/"
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/lib/%s/%s" "$@"\n' "$PKG" "$BIN" > "$AD/AppRun"
+          chmod 755 "$AD/AppRun"
+          desktop "$PKG" | sed 's/^          //' > "$AD/$PKG.desktop"
+          cp "$ICON" "$AD/$PKG.png"
+          desktop-file-validate "$AD/$PKG.desktop" || true
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$RUNNER_TEMP/appimagetool" --no-appstream "$AD" "$OUT/TrulySuite-$NAME-Linux.AppImage"
+
+          # .deb: /opt/<pkg>, a /usr/bin link, a menu entry and its icon.
+          D="$RUNNER_TEMP/deb"
+          rm -rf "$D"; mkdir -p "$D/DEBIAN" "$D/opt/$PKG" "$D/usr/bin" "$D/usr/share/applications" \
+            "$D/usr/share/icons/hicolor/256x256/apps"
+          cp -a "$BUNDLE/." "$D/opt/$PKG/"
+          ln -s "/opt/$PKG/$BIN" "$D/usr/bin/$PKG"
+          desktop "/opt/$PKG/$BIN" | sed 's/^          //' > "$D/usr/share/applications/$PKG.desktop"
+          cp "$ICON" "$D/usr/share/icons/hicolor/256x256/apps/$PKG.png"
+          SIZE=$(du -sk "$D" --exclude=DEBIAN | cut -f1)
+          # Depends: the packages of every system library the program and its
+          # plugins link to (Ubuntu 24.04's "t64" names also accept the older).
+          DEPS=$(find "$BUNDLE" -type f \( -name '*.so*' -o -perm -u+x \) -exec ldd {} \; 2>/dev/null \
+            | awk '/=> \//{print $3}' | sort -u | { grep -v "^$BUNDLE" || true; } \
+            | while read -r L; do R=$(readlink -f "$L"); dpkg -S "$R" 2>/dev/null || dpkg -S "${R#/usr}" 2>/dev/null \
+                || dpkg -S "$L" 2>/dev/null || true; done \
+            | cut -d: -f1 | sort -u \
+            | awk '{ if ($0 ~ /t64$/) { o=$0; sub(/t64$/, "", o); printf "%s%s | %s", s, $0, o } else printf "%s%s", s, $0; s=", " }')
+          [ -n "$DEPS" ] || DEPS='libgtk-3-0t64 | libgtk-3-0, libc6'
+          echo "Depends: $DEPS"
+          cat > "$D/DEBIAN/control" <<EOF
+          Package: $PKG
+          Version: $VER+$BUILD_NUMBER
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Maintainer: Truly Suite <support@trulysuite.com>
+          Installed-Size: $SIZE
+          Depends: $DEPS
+          Homepage: https://trulysuite.com
+          Description: $TITLE
+           $TITLE for Linux, from https://trulysuite.com
+          EOF
+          sed -i 's/^          //' "$D/DEBIAN/control"
+          dpkg-deb --root-owner-group -Zxz --build "$D" "$OUT/TrulySuite-$NAME-Linux.deb"
+          dpkg-deb --info "$OUT/TrulySuite-$NAME-Linux.deb"
+          ls -la "$OUT"
+
+      # Encrypted before upload (tools\apple\seal.sh): opened on the PC.
+      - name: Seal
+        env:
+          TRULY_KERNEL_KEY: ${{ secrets.TRULY_KERNEL_KEY }}
+        run: bash .github/scripts/seal.sh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ inputs.name }}
+          path: out/
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0

@@ -1,0 +1,58 @@
+name: truly_panorama
+description: "Panoramas and photo spheres (the user asked, 2026-12-16: \"create the panorama mode with full sphere support\"): Google's Photo Sphere XMP (GPano) read and written in a standard equirectangular JPEG, the stitcher that makes one on the phone from photos and the phone's orientation, and the viewer that turns with the phone. No camera, NO permission, no INTERNET."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # TrulyAppBar, NotificationBar and the tokens for the viewer page.
+  truly_ui:
+    path: ../truly_ui
+  # installPanoramaViewing fills truly_media's MediaViewerPage.pictureAction
+  # (the one full-screen viewer's "Panorama" button; 2026-12-16, moved here
+  # from truly_camera_roll so the chats have it without the roll). No
+  # permission of its own beyond what every app showing photos has.
+  truly_media:
+    path: ../truly_media
+  # A look-around video's angle track rides inside its MP4 as one of our
+  # carried boxes (CarriedBox, the one way anything of ours goes into a
+  # file; 2026-12-16). Pure Dart.
+  truly_embedded_words:
+    path: ../truly_embedded_words
+  # The panorama's JPEG made in the stitcher's isolate (the engine has no
+  # JPEG encoder).
+  image: ^4.10.1
+  path_provider: ^2.1.6
+  # A look-around video's own sound under the frames as they play (the
+  # user, 2026-12-16: "add feature to record and play back sound - mute
+  # sound on playback by default"); already in every app through
+  # truly_media.
+  audioplayers: ^6.8.1
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  # test/pivot_estimate_test.dart (2026-12-16).
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  # The viewer draws the equirectangular picture on a sphere.
+  shaders:
+    - shaders/panorama.frag
+  # The phone's rotation (Android's game rotation vector sensor, no
+  # permission) for placing each photo and turning the viewer:
+  # android/, TrulyPanoramaPlugin.kt, trulysuite/panorama_motion. iPhone:
+  # CoreMotion's device motion on the same channels (ios/, the user asked
+  # 2026-12-16).
+  plugin:
+    platforms:
+      android:
+        package: org.unifiedhub.truly_panorama
+        pluginClass: TrulyPanoramaPlugin
+      ios:
+        pluginClass: TrulyPanoramaPlugin

@@ -1,0 +1,6 @@
+# A newer model fetched for testing (fetch_transcriber_model.ps1 -Download),
+# never used by the apps; the saved model and model.json are in git
+# (2026-11-01).
+/assets/whisper/*.candidate.bin
+/assets/whisper/*.part
+/assets/whisper/newer-model.txt

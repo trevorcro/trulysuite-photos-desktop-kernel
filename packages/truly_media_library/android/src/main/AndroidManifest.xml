@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The phone's own photos, videos and audio (MediaLibraryChannel.kt,
+         and photo_manager for photo search and where a photo was taken).
+         Out of truly_media so that only an app that depends on this
+         package has them (the user asked, 2026-10-26: each Play-restricted
+         permission group lives in exactly one package). Google Play's
+         Photo and Video Permissions policy allows READ_MEDIA_IMAGES and
+         READ_MEDIA_VIDEO only to an app whose core purpose is the user's
+         whole library: Truly Suite Camera's gallery, the Media Player, the
+         Files app later. Every other app picks a photo with the system
+         photo picker, which needs none. Ordinary permissions only: "All
+         files access" (MANAGE_EXTERNAL_STORAGE) is truly_files' alone.
+         Android 14 lets the user allow only some (VISUAL_USER_SELECTED). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Android 12 and below read them all with this. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <!-- The Camera's Places filter (truly_camera's media_facts.dart, through
+         PhoneMediaLibrary.place): Android 10 and later blank where a photo
+         was taken unless this is granted. Asked only when Places is
+         opened. Moved here from truly_camera (2026-10-26), which every app
+         with a camera in it carries. -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+</manifest>

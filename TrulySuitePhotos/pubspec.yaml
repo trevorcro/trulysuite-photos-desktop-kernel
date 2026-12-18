@@ -1,0 +1,91 @@
+name: truly_suite_photos
+description: "Truly Suite Photos: the phone's photos and videos searched, browsed and edited."
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Everything Photos is (the user asked, 2026-11-01: out of Truly Suite
+  # Camera): search, Dates / Folders / Places, hiding, the sensitive-photo
+  # check, the Media Editor, its models in the app.
+  truly_photos:
+    path: ../packages/truly_photos
+  # The roll, settings and item cards Photos shares with the Camera (not
+  # truly_camera: no camera permission here).
+  truly_camera_roll:
+    path: ../packages/truly_camera_roll
+  # The Trash, through truly_camera_roll (the user asked, 2026-11-18).
+  truly_trash:
+    path: ../packages/truly_trash
+  truly_ui:
+    path: ../packages/truly_ui
+  # The Permissions card in settings (the user asked, 2026-10-27).
+  truly_permissions:
+    path: ../packages/truly_permissions
+  truly_media:
+    path: ../packages/truly_media
+  # The phone's own photos and videos, with READ_MEDIA_* and
+  # ACCESS_MEDIA_LOCATION (the user asked, 2026-10-26: only the apps whose
+  # core is the library have them); installed in main.
+  truly_media_library:
+    path: ../packages/truly_media_library
+  # The FFmpeg work (a video's stills for the sensitive check, the Media
+  # Editor), connected in main.
+  truly_ffmpeg:
+    path: ../packages/truly_ffmpeg
+  # Transcribe a video and caption it, as the Camera does (the user asked,
+  # 2026-11-18: "no way to transcribe and caption?"); the phone's own
+  # recogniser first, Whisper (in the package, no download) after. No
+  # permission: it reads the files, never the microphone.
+  truly_transcriber:
+    path: ../packages/truly_transcriber
+  truly_chunked_transcriber:
+    path: ../packages/truly_chunked_transcriber
+  # The bar every Truly app shows until dismissed.
+  truly_notices:
+    path: ../packages/truly_notices
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  # The launcher icons (branding/truly-suite-icons/make_icons.js draws them).
+  flutter_launcher_icons: ^0.14.4
+  # The store screens' view and folders, phone or tablet (tool/).
+  truly_store_screens:
+    path: ../packages/truly_store_screens
+
+# The Truly Suite icon: photo_library on its own colour, the Truly yin-yang
+# ring, the Truly t at the bottom left (2026-11-01). Drawn by
+# branding/truly-suite-icons/make_icons.js into assets/icon; then run
+# `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: true
+  # The iPhone's (2026-12-14); Apple refuses an icon with transparency.
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "assets/icon/app_icon_background.png"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  # The art already sized to the part a launcher shows (make_icons.js).
+  adaptive_icon_foreground_inset: 0
+  min_sdk_android: 24
+  # The web app and the Windows exe (trulysuite.com, the user asked, 2026-11-14).
+  web:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    background_color: "#FFFFFF"
+    theme_color: "#F53CEC"
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    icon_size: 256
+
+flutter:
+  uses-material-design: true

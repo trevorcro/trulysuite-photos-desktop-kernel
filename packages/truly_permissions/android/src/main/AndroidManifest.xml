@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Permissions card (TrulyPermissionsPlugin.kt; the user asked,
+     2026-10-27). No permissions and no <queries>: it only reads what the
+     app itself holds and opens Android's settings pages for it. An app's
+     permissions come from the packages that need them, never from here. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

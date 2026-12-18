@@ -1,0 +1,34 @@
+﻿[
+    {
+        "file":  "mobileclip_s0_vision.onnx",
+        "source":  "https://huggingface.co/Xenova/mobileclip_s0/resolve/main/onnx/vision_model.onnx",
+        "releaseDate":  "2024-04-24T22:42:01.000Z",
+        "sha256":  "17d3c037b1d488c10c50e09f6009ea5a198caef4e0e8f4ea5617b7cb2d067ac0",
+        "size":  45543630,
+        "recorded":  "2026-11-01"
+    },
+    {
+        "file":  "mobileclip_s0_text_int8.onnx",
+        "source":  "https://huggingface.co/Xenova/mobileclip_s0/resolve/main/onnx/text_model_quantized.onnx",
+        "releaseDate":  "2024-04-25T14:23:05.000Z",
+        "sha256":  "b8557b10e5c23a0126c6d2e6eba48d240484979007917d128953b31618a04211",
+        "size":  42799238,
+        "recorded":  "2026-11-01"
+    },
+    {
+        "file":  "mobileclip_s0_tokenizer.json",
+        "source":  "https://huggingface.co/Xenova/mobileclip_s0/resolve/main/tokenizer.json",
+        "releaseDate":  "2024-04-24T22:55:17.000Z",
+        "sha256":  "72ed5c96db5729294468543e4bc75fce14ca63f58e37300290189ba1c1e52b85",
+        "size":  2224081,
+        "recorded":  "2026-11-01"
+    },
+    {
+        "file":  "open_nsfw.tflite",
+        "source":  "https://trulysuite.com/downloads/models/open_nsfw.tflite",
+        "releaseDate":  "Wed, 14 Oct 2026 22:08:47 GMT",
+        "sha256":  "a476ef325f4f776602d944fd28133e945f77a74e37dafba37936110b35b7810d",
+        "size":  23591976,
+        "recorded":  "2026-11-01"
+    }
+]

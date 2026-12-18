@@ -1,0 +1,29 @@
+name: truly_permissions
+description: "The Permissions settings card: what the app may use, whether it is allowed now, and the Android settings page to change each. No permissions of its own."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The folding card (TrulyFoldCard).
+  truly_ui:
+    path: ../truly_ui
+  # The iPhone's Settings app, at this app's page (app-settings:).
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # Checked and opened on Android (android/, TrulyPermissionsPlugin.kt).
+  # Elsewhere the card shows only what applies (TrulyPermissionsCard).
+  plugin:
+    platforms:
+      android:
+        package: com.trulysuite.truly_permissions
+        pluginClass: TrulyPermissionsPlugin

@@ -1,0 +1,28 @@
+name: truly_audio_editor
+description: "One sound edited on its waveform: cut, copy, paste, trim, silence, split, fades, normalize, noise, bass and treble, echo, speed and pitch, undo (editAudioRecording, AudioEditPage). Shared by the Camera, the Media Editor and the Sound Recorder."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  file_selector: ^1.1.0
+  flutter_soloud: ^5.1.6
+  # The one picture behind a recording's captioned video (2026-12-16):
+  # Android's system photo picker, no photos permission (its manifest adds
+  # none), as the other apps pick a picture.
+  image_picker: ^1.2.3
+  path_provider: ^2.1.6
+  truly_media:
+    path: ../truly_media
+  truly_ffmpeg:
+    path: ../truly_ffmpeg
+  truly_ui:
+    path: ../truly_ui
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

@@ -1,0 +1,18 @@
+{
+  "version": "fd2f3b17c4441f92",
+  "bytes": 146440192,
+  "sha256": "fd2f3b17c4441f9227faa91181874d4e31d9717d445375b085c5d7cd25c64d0a",
+  "pieces": [
+    "cities.db.000",
+    "cities.db.001",
+    "cities.db.002",
+    "cities.db.003",
+    "cities.db.004",
+    "cities.db.005",
+    "cities.db.006",
+    "cities.db.007",
+    "cities.db.008"
+  ],
+  "places": 5001560,
+  "source": "GeoNames allCountries (CC BY 4.0, geonames.org)"
+}

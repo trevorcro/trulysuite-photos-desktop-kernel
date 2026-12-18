@@ -1,0 +1,22 @@
+name: truly_sound_recorder
+description: "Sound recorded from the microphone (recordAudio, AudioRecordPage): shared by the Camera, the Phone's call notes and Truly Suite Sound Recorder."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  truly_ui:
+    path: ../truly_ui
+  # RecordingCard's player (InlineAudio) and Share (2026-11-16).
+  truly_media:
+    path: ../truly_media
+  path_provider: ^2.1.6
+  record: ^7.1.1
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

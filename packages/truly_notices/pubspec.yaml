@@ -1,0 +1,27 @@
+name: truly_notices
+description: "The notices every Truly app shows until dismissed: each app's own, read from every installed Truly app, and a dismissal cleared in all of them. No restricted or dangerous permission."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The bar itself (NotificationBar, sticky).
+  truly_ui:
+    path: ../truly_ui
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # Each app's provider of its own notices, and reading every Truly app's
+  # (android/, TrulyNoticesPlugin.kt). Elsewhere there are none.
+  plugin:
+    platforms:
+      android:
+        package: org.unifiedhub.truly_notices
+        pluginClass: TrulyNoticesPlugin

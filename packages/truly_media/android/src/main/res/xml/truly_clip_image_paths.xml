@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one folder a copied picture is served from (the user asked,
+     2026-11-11): the app's cache/clip, written by ClipboardImageChannel.
+     The provider is not exported and grants read on only that one file to
+     whichever app pastes it. -->
+<paths>
+    <!-- getCacheDir()/clip. -->
+    <cache-path name="clip" path="clip/" />
+</paths>

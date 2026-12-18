@@ -1,0 +1,34 @@
+name: truly_device_transcriber
+description: "The phone's own on-device speech recogniser (Google's on Android 13+) writing down a recorded piece of sound, first; truly_transcriber's Whisper is the fallback (the user asked, 2026-11-13: 'we should now be using Google's built in transcriber if available and fall back to whisper'). No permission of its own, nothing sent off the phone."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # TimedWords, what every transcriber gives back.
+  truly_media:
+    path: ../truly_media
+  # transcribeFile (2026-12-15): a whole recording cut into pieces
+  # (speechWav, the cutter MinuteTranscriber uses too) and measured
+  # (videoLength), with no Whisper.
+  truly_ffmpeg:
+    path: ../truly_ffmpeg
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  # android/: TrulyDeviceTranscriberPlugin (trulysuite/device_transcriber).
+  # Elsewhere DeviceTranscriber.available is false and Whisper does it all.
+  plugin:
+    platforms:
+      android:
+        package: com.trulysuite.truly_device_transcriber
+        pluginClass: TrulyDeviceTranscriberPlugin

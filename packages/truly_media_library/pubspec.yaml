@@ -1,0 +1,36 @@
+name: truly_media_library
+description: "The phone's own photos, videos and audio, read (MediaStore, photo_manager), with the READ_MEDIA_* permissions: only for the apps whose core purpose is the user's library (Truly Suite Camera, the Media Player, the Files app)."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The types and the MediaLibrary hook this fills in (the user asked,
+  # 2026-10-26).
+  truly_media:
+    path: ../truly_media
+  photo_manager: ^3.12.0
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # Reading the phone's library (android/, MediaLibraryChannel.kt; iOS and
+  # Windows in Dart). dartPluginClass: Flutter's plugin registrant calls
+  # TrulyMediaLibrary.registerWith before main, so an app that depends on
+  # this package has the library with nothing more to do.
+  plugin:
+    platforms:
+      android:
+        package: org.unifiedhub.truly_media_library
+        pluginClass: TrulyMediaLibraryPlugin
+        dartPluginClass: TrulyMediaLibrary
+      ios:
+        dartPluginClass: TrulyMediaLibrary
+      windows:
+        dartPluginClass: TrulyMediaLibrary

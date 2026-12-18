@@ -1,0 +1,28 @@
+Copyright (c) 2026 Trevor Croft. All rights reserved.
+
+This repository contains files of a Truly Suite application ("the
+Software"), owned by Trevor Croft ("the Owner").
+
+The Software is published here for one purpose only: to allow the Owner
+to build the application for iOS on a hosted macOS build service. Its
+presence in a public repository is a technical necessity of that build
+process and is not an offer, gift, or publication for any other use.
+
+NO LICENSE OR RIGHT IS GRANTED. No person or entity other than the Owner
+is granted any right to use, copy, reproduce, compile, run, decrypt,
+modify, adapt, translate, merge, publish, distribute, sublicense, sell,
+or create derivative works from the Software, in whole or in part, by any
+means.
+
+No right is granted by implication, estoppel, or otherwise. Forking,
+cloning, mirroring, or retaining a copy of this repository for any purpose
+other than the Owner's own builds is not permitted.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE OWNER SHALL NOT BE
+LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM OR IN
+CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+All trademarks, product names, and branding ("Truly", "Truly One",
+"Truly Suite", and associated logos) are the property of the Owner and no
+right to use them is granted.

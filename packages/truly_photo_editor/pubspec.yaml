@@ -1,0 +1,36 @@
+name: truly_photo_editor
+description: "The Truly photo editor (crop, paint, text, stickers, tune, blur and its filters) and the Filters page, for a photo or a video: the Camera, Chat, Photo Filer and profile pictures."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  pro_image_editor: ^14.4.1
+  # pro_image_editor's top bar needs material_ui's MaterialLocalizations
+  # (photo_editor.dart puts its delegate around the editor, 2026-11-13).
+  material_ui: ^1.9.0
+  truly_media:
+    path: ../truly_media
+  # The FFmpeg work, out of truly_media (the user asked, 2026-10-21).
+  truly_ffmpeg:
+    path: ../truly_ffmpeg
+  truly_ui:
+    path: ../truly_ui
+  # No truly_face_filters (2026-11-12, the user: "not ready for release"):
+  # its ML Kit, and the INTERNET permission ML Kit's reporting adds, came
+  # into every app with a photo editor. The Faces button is a hook now
+  # (PhotoEditorFaces), filled by an app that depends on truly_face_filters.
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_test:
+    sdk: flutter
+  # The draft test's picture and its stand-in folders.
+  image: ^4.10.1
+  path_provider_platform_interface: ^2.1.2
+  plugin_platform_interface: ^2.1.8

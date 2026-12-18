@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- truly_notices (the user asked, 2026-10-22: a text a Truly app sent by
+     itself is shown in a bar in every Truly app until dismissed). Each app
+     keeps its own notices in its provider; each reads every installed
+     Truly app's, and a dismissal is written back to the app it came from.
+
+     GOOGLE PLAY: no restricted or dangerous permission here, only a
+     signature permission (our own apps alone may read or dismiss), the
+     provider, and the package names it may see. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <permission
+        android:name="com.trulysuite.permission.TRULY_NOTICES"
+        android:label="Read and dismiss Truly Suite notices"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.trulysuite.permission.TRULY_NOTICES" />
+
+    <application>
+        <provider
+            android:name="org.unifiedhub.truly_notices.TrulyNoticesProvider"
+            android:authorities="${applicationId}.trulynotices"
+            android:exported="true"
+            android:readPermission="com.trulysuite.permission.TRULY_NOTICES"
+            android:writePermission="com.trulysuite.permission.TRULY_NOTICES" />
+    </application>
+
+    <!-- The Truly apps whose notices this one shows (Android 11+ hides other
+         apps unless named). -->
+    <queries>
+        <package android:name="com.trulysuite.sms" />
+        <package android:name="com.trulysuite.spamblocker" />
+        <package android:name="com.trulysuite.hub" />
+        <package android:name="com.trulysuite.phone" />
+        <package android:name="com.trulysuite.camera" />
+        <package android:name="com.trulysuite.mediaplayer" />
+        <package android:name="com.trulysuite.homescreen" />
+        <package android:name="org.unifiedhub.android" />
+    </queries>
+</manifest>

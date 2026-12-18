@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The camera roll's Android side (TrulyCameraRollPlugin.kt), merged into
+     the app that uses it: one set of Camera settings for all our apps,
+     moved out of truly_camera with what the Camera and Photos share (the
+     user asked, 2026-11-01: Truly Suite Photos with no camera permission).
+     No dangerous permission: only the signature permission guarding the
+     shared settings (which the standalone apps remove, "NO SHARED
+     PERMISSIONS", 2026-10-29) and the queries for our other apps. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- One set of Camera settings for all our apps (SharedCameraSettings.kt):
+         only our own apps, signed with the same key, may read it. The same
+         signature permission as All In One's shared sign-in; declared here
+         too, so it exists when this app is the only one of ours installed. -->
+    <permission
+        android:name="org.unifiedhub.permission.SHARED_SIGN_IN"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="org.unifiedhub.permission.SHARED_SIGN_IN" />
+
+    <!-- Our other apps, which Android 11 and later hide without this:
+         SharedCameraSettings.packages. -->
+    <queries>
+        <package android:name="org.unifiedhub.android" />
+        <package android:name="com.trulysuite.camera" />
+        <package android:name="org.unifiedhub.android.chat" />
+        <package android:name="org.unifiedhub.android.camera" />
+        <package android:name="org.unifiedhub.android.contacts" />
+        <package android:name="org.unifiedhub.android.email" />
+        <package android:name="org.unifiedhub.android.friends" />
+        <package android:name="org.unifiedhub.android.phone" />
+        <package android:name="org.unifiedhub.android.sms" />
+        <package android:name="org.unifiedhub.android.map" />
+        <package android:name="org.unifiedhub.android.alarm" />
+        <package android:name="org.unifiedhub.android.commandclient" />
+        <package android:name="org.unifiedhub.android.storage" />
+    </queries>
+
+    <application>
+        <!-- This app's Camera settings for our other apps
+             (SharedCameraSettings.kt), under the signature permission. -->
+        <provider
+            android:name="org.unifiedhub.truly_camera.SharedCameraSettingsProvider"
+            android:authorities="${applicationId}.camerasettings"
+            android:exported="true"
+            android:readPermission="org.unifiedhub.permission.SHARED_SIGN_IN" />
+    </application>
+</manifest>

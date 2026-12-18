@@ -1,0 +1,41 @@
+name: truly_ui
+description: "The Truly apps' shared look: the theme, the notification bar, the app bar, buttons and small widgets (All In One, Truly Suite Camera)."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # TrulyBrowser: which browser a web app runs in (2026-11-02).
+  web: ^1.1.0
+  # AppScrollBehavior gives the photo editor's own screens their bars too.
+  pro_image_editor: ^14.4.1
+  # The chat apps' logos in TrulyChannelIcon.
+  font_awesome_flutter: ^11.0.0
+  # Which folding cards are open, kept per card (TrulyFolds).
+  shared_preferences: ^2.5.5
+  # openInMaps: a place opened in the maps app (2026-11-02, one for the
+  # chat and the broadcasts).
+  url_launcher: ^6.3.2
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  # Which app opened this one (android/, TrulyUiPlugin.kt, 2026-12-09): the
+  # top bar's back does Android's back only when another Truly app did.
+  plugin:
+    platforms:
+      android:
+        package: com.trulysuite.truly_ui
+        pluginClass: TrulyUiPlugin
+  # The camera's guard on every Truly web app (2026-11-01): loaded by each
+  # web app's index.html as assets/packages/truly_ui/assets/camera_guard.js.
+  assets:
+    - assets/camera_guard.js

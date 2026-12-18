@@ -1,0 +1,34 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- No permission to read the phone's photos, videos or audio here
+         (the user asked, 2026-10-26): READ_MEDIA_IMAGES, READ_MEDIA_VIDEO,
+         READ_MEDIA_AUDIO and READ_MEDIA_VISUAL_USER_SELECTED are
+         truly_media_library's alone (MediaLibraryChannel.kt moved there),
+         which only Truly Suite Camera, the Media Player and the Files app
+         depend on, as Google Play's Photo and Video Permissions policy
+         asks. Every other app picks a photo or video with the system photo
+         picker (image_picker, file_selector), which needs none. -->
+
+    <!-- "Save to phone": Android 10 and later add to the gallery and Music
+         without it; 9 and below need it (MediaSaveChannel.kt). -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28"
+        tools:ignore="ScopedStorage" />
+
+    <!-- Copy a picture to the clipboard (ClipboardImageChannel.kt, the user
+         asked, 2026-11-11): Android's clipboard holds a content:// URI, so
+         the picture is served from our own FileProvider. Not exported; it
+         grants read on only the one copied file. Its own subclass so it
+         never clashes with an app's own androidx FileProvider entry. -->
+    <application>
+        <provider
+            android:name="org.unifiedhub.truly_media.TrulyClipboardImageProvider"
+            android:authorities="${applicationId}.trulyclipimage"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/truly_clip_image_paths" />
+        </provider>
+    </application>
+</manifest>

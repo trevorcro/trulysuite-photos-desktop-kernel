@@ -1,0 +1,38 @@
+name: truly_video_editor_advanced
+description: "The advanced video editor (was truly_media_editor; its own package, the user asked, 2026-11-16): a timeline of videos, sounds and photo layers, each layer in its own editor, saved as an MP4 or MP3 (openMediaEditor, editVideoAdvanced, MediaEditPage)."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  audioplayers: ^6.8.1
+  ffmpeg_kit_flutter_new_audio: ^2.5.7
+  file_selector: ^1.1.0
+  http: ^1.6.0
+  path_provider: ^2.1.6
+  share_plus: 13.3.1
+  truly_media:
+    path: ../truly_media
+  # The FFmpeg work, out of truly_media (the user asked, 2026-10-21).
+  truly_ffmpeg:
+    path: ../truly_ffmpeg
+  # A photo layer's Edit (the user asked, 2026-10-24).
+  truly_photo_editor:
+    path: ../truly_photo_editor
+  truly_ui:
+    path: ../truly_ui
+  video_player: ^2.14.0
+  # A sound layer's Edit (its own package, 2026-11-01).
+  truly_audio_editor:
+    path: ../truly_audio_editor
+  # A video layer's Edit: the minimal editor (its own package, 2026-10-29).
+  truly_video_editor_minimal:
+    path: ../truly_video_editor_minimal
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

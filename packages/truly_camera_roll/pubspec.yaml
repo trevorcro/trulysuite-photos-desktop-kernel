@@ -1,0 +1,63 @@
+name: truly_camera_roll
+description: "What the Truly Camera took and how an item is shown and acted on: the roll, Camera settings, the item cards and pages. Shared by truly_camera and truly_photos (2026-11-01)."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  truly_ui:
+    path: ../truly_ui
+  # Saving and showing media, the photo editor and its filters, the video
+  # and audio editors (an item's Edit), FFmpeg (captions, lengths).
+  truly_media:
+    path: ../truly_media
+  truly_ffmpeg:
+    path: ../truly_ffmpeg
+  truly_photo_editor:
+    path: ../truly_photo_editor
+  # An item's Edit: the minimal video editor, the sound editor (2026-11-16,
+  # was truly_media_editor's re-exports).
+  truly_video_editor_minimal:
+    path: ../truly_video_editor_minimal
+  truly_audio_editor:
+    path: ../truly_audio_editor
+  # The roll's Trash: a deleted item kept 30 days, put back with its date,
+  # name and transcript, and the one Trash screen (the user asked,
+  # 2026-11-18).
+  truly_trash:
+    path: ../truly_trash
+  # Panoramas (2026-12-16): a photo whose JPEG is a panorama gets a 360
+  # badge, "View panorama" and the viewer that turns with the phone. No
+  # permission.
+  truly_panorama:
+    path: ../truly_panorama
+
+  audioplayers: ^6.8.1
+  # The Camera settings shared with our other apps on iOS (the keychain).
+  flutter_secure_storage: ^10.3.4
+  image_picker: ^1.2.3
+  path_provider: ^2.1.6
+  path_provider_windows: ^2.3.0
+  share_plus: 13.3.1
+  shared_preferences: ^2.5.5
+  # A dual pair's two halves played together (2026-11-19).
+  video_player: ^2.14.0
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # The Android side: the Camera settings shared with our other apps
+  # (android/, TrulyCameraRollPlugin.kt, SharedCameraSettings.kt). No
+  # camera, microphone or other dangerous permission (the user asked,
+  # 2026-11-01).
+  plugin:
+    platforms:
+      android:
+        package: org.unifiedhub.truly_camera_roll
+        pluginClass: TrulyCameraRollPlugin

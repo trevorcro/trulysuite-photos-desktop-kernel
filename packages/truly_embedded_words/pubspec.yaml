@@ -1,0 +1,11 @@
+name: truly_embedded_words
+description: "A recording's timed words carried inside its own file (the user approved, 2026-12-15): TimedWords, and our uuid box at the end of an MP4 / M4A that holds them (written and read in pure Dart, no FFmpeg, a browser included), with the short caption lines a subtitle track is made of. truly_ffmpeg's embedWords adds the visible subtitle track."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+# Pure Dart on purpose: no Flutter, nothing native, so anything can read the
+# words (a browser, a server tool, a test).
+dependencies:
