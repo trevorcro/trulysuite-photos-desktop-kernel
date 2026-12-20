@@ -12,9 +12,16 @@
 # packed here:
 #   TrulySuite-<name>-Linux.AppImage  (appimagetool; runs anywhere, no install)
 #   TrulySuite-<name>-Linux.deb       (trulysuite-<short>: /opt/trulysuite-<short>,
-#                                      /usr/bin/trulysuite-<short>, a menu entry)
-# both uploaded encrypted (seal.sh). The .tar.gz is made on the PC from the
-# .deb's files (tools\github\deb_to_targz.py): one file fewer down a slow line.
+#                                      /usr/bin/trulysuite-<short>, a menu entry;
+#                                      Depends from ldd)
+#   TrulySuite-<name>-Linux.tar.gz    (the bundle, unpacked)
+# the .deb and the .tar.gz made from the AppImage's own files by
+# tools\github\appimage_packages.py (copied in as .github/scripts/), and all
+# three PUBLISHED on trulysuite.com from here (the user, 2026-12-18: "GITHUB
+# IS SUPPOSED TO UPLOAD TO TRULYSUITE.COM"): sent as they are to /api/builds
+# (upload_build.sh), then https://trulysuite.com/downloads/<file> serves
+# them. A sealed copy (seal.sh) stays a day as the run's artifact, the
+# fallback.
 name: Linux build
 
 on:
@@ -40,6 +47,11 @@ on:
         description: The app's name as people see it, e.g. Truly Suite Camera
         required: true
         type: string
+      publish:
+        description: Publish on trulysuite.com (false sends the files private)
+        required: false
+        type: string
+        default: 'true'
 
 permissions:
   contents: read
@@ -51,7 +63,9 @@ env:
 jobs:
   linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # The build (~1 h at most) plus the upload's 180 minutes: GitHub runners
+    # upload slowly (the user, 2026-12-18). Do not tighten.
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
 
@@ -133,17 +147,16 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x "$RUNNER_TEMP/appimagetool"
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$RUNNER_TEMP/appimagetool" --no-appstream "$AD" "$OUT/TrulySuite-$NAME-Linux.AppImage"
+          # Squashed hard (zstd 19, 1 MB blocks: the AppImage is what comes
+          # down, and what people download); appimagetool's own default if it
+          # will not take those.
+          IMG="$OUT/TrulySuite-$NAME-Linux.AppImage"
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$RUNNER_TEMP/appimagetool" --no-appstream --comp zstd \
+              --mksquashfs-opt -b --mksquashfs-opt 1M --mksquashfs-opt -Xcompression-level --mksquashfs-opt 19 "$AD" "$IMG" \
+            || { rm -f "$IMG"; ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$RUNNER_TEMP/appimagetool" --no-appstream "$AD" "$IMG"; }
 
-          # .deb: /opt/<pkg>, a /usr/bin link, a menu entry and its icon.
-          D="$RUNNER_TEMP/deb"
-          rm -rf "$D"; mkdir -p "$D/DEBIAN" "$D/opt/$PKG" "$D/usr/bin" "$D/usr/share/applications" \
-            "$D/usr/share/icons/hicolor/256x256/apps"
-          cp -a "$BUNDLE/." "$D/opt/$PKG/"
-          ln -s "/opt/$PKG/$BIN" "$D/usr/bin/$PKG"
-          desktop "/opt/$PKG/$BIN" | sed 's/^          //' > "$D/usr/share/applications/$PKG.desktop"
-          cp "$ICON" "$D/usr/share/icons/hicolor/256x256/apps/$PKG.png"
-          SIZE=$(du -sk "$D" --exclude=DEBIAN | cut -f1)
+          # The .deb's control (the .deb is made from the AppImage next:
+          # tools\github\appimage_packages.py, Installed-Size there).
           # Depends: the packages of every system library the program and its
           # plugins link to (Ubuntu 24.04's "t64" names also accept the older).
           DEPS=$(find "$BUNDLE" -type f \( -name '*.so*' -o -perm -u+x \) -exec ldd {} \; 2>/dev/null \
@@ -154,34 +167,70 @@ jobs:
             | awk '{ if ($0 ~ /t64$/) { o=$0; sub(/t64$/, "", o); printf "%s%s | %s", s, $0, o } else printf "%s%s", s, $0; s=", " }')
           [ -n "$DEPS" ] || DEPS='libgtk-3-0t64 | libgtk-3-0, libc6'
           echo "Depends: $DEPS"
-          cat > "$D/DEBIAN/control" <<EOF
+          cat > "$RUNNER_TEMP/TrulySuite-$NAME-Linux.control" <<EOF
           Package: $PKG
           Version: $VER+$BUILD_NUMBER
           Section: utils
           Priority: optional
           Architecture: amd64
           Maintainer: Truly Suite <support@trulysuite.com>
-          Installed-Size: $SIZE
           Depends: $DEPS
           Homepage: https://trulysuite.com
           Description: $TITLE
            $TITLE for Linux, from https://trulysuite.com
           EOF
-          sed -i 's/^          //' "$D/DEBIAN/control"
-          dpkg-deb --root-owner-group -Zxz --build "$D" "$OUT/TrulySuite-$NAME-Linux.deb"
-          dpkg-deb --info "$OUT/TrulySuite-$NAME-Linux.deb"
+          sed -i 's/^          //' "$RUNNER_TEMP/TrulySuite-$NAME-Linux.control"
+          cat "$RUNNER_TEMP/TrulySuite-$NAME-Linux.control"
           ls -la "$OUT"
 
-      # Encrypted before upload (tools\apple\seal.sh): opened on the PC.
-      - name: Seal
+      # The .deb and the .tar.gz from the AppImage's own files (the one
+      # copy of that code, DESIGN DECISION #1). A venv: Ubuntu's own Python
+      # refuses pip installs (PEP 668).
+      - name: .deb and .tar.gz
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/deb-venv"
+          "$RUNNER_TEMP/deb-venv/bin/pip" install --quiet --disable-pip-version-check PySquashfsImage zstandard
+          B="$GITHUB_WORKSPACE/out/TrulySuite-$NAME-Linux"
+          "$RUNNER_TEMP/deb-venv/bin/python" -I "$GITHUB_WORKSPACE/.github/scripts/appimage_packages.py" \
+            "$B.AppImage" "$RUNNER_TEMP/TrulySuite-$NAME-Linux.control" "$B.tar.gz" "$B.deb" "TrulySuite-$NAME"
+          dpkg-deb --info "$B.deb"
+          ls -la out
+
+      # The fallback, kept a day: a sealed copy (tools\apple\seal.sh), as a
+      # public repo's artifacts can be downloaded by anyone signed in to
+      # GitHub.
+      - name: Seal a copy
         env:
           TRULY_KERNEL_KEY: ${{ secrets.TRULY_KERNEL_KEY }}
-        run: bash .github/scripts/seal.sh out
+        run: |
+          set -euo pipefail
+          rm -rf sealed; mkdir sealed; cp out/* sealed/
+          bash .github/scripts/seal.sh sealed
+          ls -la sealed
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ inputs.name }}
-          path: out/
-          retention-days: 3
+          path: sealed/
+          retention-days: 1
           if-no-files-found: error
           compression-level: 0
+
+      # Published on trulysuite.com (upload_build.sh: /api/builds, then
+      # /downloads/<file> serves it). GitHub runners upload slowly (the
+      # user, 2026-12-18): 180 minutes, so a 500 MB file at 50 KB/s still
+      # makes it. A failure is an error annotation on the run
+      # (desktop_github_build.ps1 -Collect reports what was published).
+      - name: Publish on trulysuite.com
+        continue-on-error: true
+        timeout-minutes: 180
+        env:
+          BUILD_UPLOAD_TOKEN: ${{ secrets.BUILD_UPLOAD_TOKEN }}
+          BUILD_UPLOAD_URL: ${{ secrets.BUILD_UPLOAD_URL }}
+          BUILD_PUBLISH: ${{ inputs.publish }}
+          SHORT: ${{ inputs.short }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: bash .github/scripts/upload_build.sh out "$SHORT" linux "${{ github.run_id }}" "$BUILD_NUMBER"

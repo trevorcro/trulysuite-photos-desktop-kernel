@@ -1,0 +1,25 @@
+name: truly_folder_access
+description: "Folders the user chose in Android's folder chooser (the Storage Access Framework's persisted grant on that one folder), and everything done in them: list, read, copy in and out, new folder, rename, delete, thumbnails (2026-12-13, out of truly_folder_media). Truly Suite Files' folders from other apps (OneDrive, Dropbox, Nextcloud...) and the chat tray's screenshots. And public folders (2026-12-19): files written into the phone's shared storage through MediaStore, the one MediaStore writer (truly_media's saves, truly_kept_files). NO permission."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  # The folder chooser, the grants and the documents (android/,
+  # TrulyFolderAccessPlugin.kt, trulysuite/folder_access). Android only:
+  # elsewhere [TrulyFolderAccess.available] is false.
+  plugin:
+    platforms:
+      android:
+        package: org.unifiedhub.truly_folder_access
+        pluginClass: TrulyFolderAccessPlugin

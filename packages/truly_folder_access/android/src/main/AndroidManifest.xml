@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- truly_folder_access (2026-12-13): folders the user chose in Android's
+     folder chooser (ACTION_OPEN_DOCUMENT_TREE, a persisted grant on that
+     folder alone), read and written through the Storage Access Framework.
+     NO permission at all: no READ_MEDIA_*, no READ_EXTERNAL_STORAGE, no
+     INTERNET (a cloud app offering a folder does its own network). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

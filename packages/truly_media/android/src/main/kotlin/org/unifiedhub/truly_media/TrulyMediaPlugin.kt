@@ -11,8 +11,10 @@ import io.flutter.plugin.common.BinaryMessenger
  * photo manager and, later, All In One), made with the activity once one is
  * attached:
  *
- *   trustedmutuals/media_save     MediaSaveChannel.kt: recordings into the
- *                                 phone's Music, a video the phone can play
+ *   trustedmutuals/media_save     MediaSaveChannel.kt: Android's "save as"
+ *                                 screen, a video the phone can play
+ *                                 (saving into shared folders is
+ *                                 truly_folder_access's since 2026-12-19)
  *   trustedmutuals/clipboard_image ClipboardImageChannel.kt: a picture onto
  *                                 the clipboard (Copy in the picture viewer)
  *

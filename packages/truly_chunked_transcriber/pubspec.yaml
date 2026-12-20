@@ -28,6 +28,10 @@ dependencies:
   truly_ui:
     path: ../truly_ui
   shared_preferences: ^2.5.5
+  # A recording's words kept beside it in an app's kept folder, which
+  # outlives an uninstall (KeptTranscriptShelf, 2026-12-19).
+  truly_kept_files:
+    path: ../truly_kept_files
 
 dev_dependencies:
   flutter_lints: ^4.0.0

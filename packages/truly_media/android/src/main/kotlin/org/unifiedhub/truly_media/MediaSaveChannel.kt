@@ -1,36 +1,24 @@
 package org.unifiedhub.truly_media
 
 import android.app.Activity
-import android.content.ContentValues
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
 import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 /**
- * Saves a sound recording into the phone's Music, in a "Truly"
- * folder, on the `trustedmutuals/media_save` channel (the Camera place's
- * Record Audio, services/camera_media_io.dart).
- *
- *   saveAudio(path, name, mime, relativePath?) -> true when it was saved
- *   (relativePath: another place under Music, chosen on the Camera's
- *   Folders page)
- *
- * Android 10 and later add it through MediaStore, which needs no
- * permission. Older Android copies it into the public Music folder, which
- * needs storage permission the app may not have; then it answers false
- * and the app says so. Runs off the main thread.
+ * The `trustedmutuals/media_save` channel: Android's own "save as" screen
+ * for one file (saveAs), and the phone's own encoder making a video H.264
+ * (toH264) or smaller (shrinkVideo, cancelShrink). Saving into the
+ * phone's shared folders through MediaStore (Download/TrulySuite, Music)
+ * is truly_folder_access's public folders since 2026-12-19, the one
+ * MediaStore writer; its three copies here (saveTrulySuite, saveAudio,
+ * saveDownload) were deleted.
  */
 class MediaSaveChannel(private val activity: Activity) {
     companion object {
         const val CHANNEL = "trustedmutuals/media_save"
         private const val TAG = "MediaSave"
-        private const val FOLDER = "Truly"
-        /** The one folder in Download every Truly app saves to (2026-11-27). */
-        private const val TRULY_SUITE = "TrulySuite"
         private const val SAVE_AS_REQUEST = 7461
     }
 
@@ -50,73 +38,6 @@ class MediaSaveChannel(private val activity: Activity) {
         channel = made
         made.setMethodCallHandler { call, result ->
             when (call.method) {
-                "saveAudio" -> {
-                    val path = call.argument<String>("path")
-                    val name = call.argument<String>("name") ?: "recording.m4a"
-                    val mime = call.argument<String>("mime") ?: "audio/mp4"
-                    // The Camera's Folders page may choose another place
-                    // under Music ("Music/Interviews"; 2026-10-15).
-                    val place = audioPlace(call.argument<String>("relativePath"))
-                    if (path == null) {
-                        result.success(false)
-                        return@setMethodCallHandler
-                    }
-                    Thread {
-                        val ok = try {
-                            saveAudio(File(path), name, mime, place)
-                        } catch (e: Throwable) {
-                            Log.w(TAG, "save failed", e)
-                            false
-                        }
-                        activity.runOnUiThread { result.success(ok) }
-                    }.start()
-                }
-                // Any file into the phone's Downloads ("Download
-                // AllContacts.VCF", 2026-10-08): no permission on Android
-                // 10+, the public folder before.
-                "saveDownload" -> {
-                    val path = call.argument<String>("path")
-                    val name = call.argument<String>("name") ?: "download"
-                    val mime = call.argument<String>("mime") ?: "application/octet-stream"
-                    if (path == null) {
-                        result.success(false)
-                        return@setMethodCallHandler
-                    }
-                    Thread {
-                        val ok = try {
-                            saveDownload(File(path), name, mime)
-                        } catch (e: Throwable) {
-                            Log.w(TAG, "download save failed", e)
-                            false
-                        }
-                        activity.runOnUiThread { result.success(ok) }
-                    }.start()
-                }
-                // Into Download/TrulySuite, the one folder every Truly app
-                // saves to (the user asked, 2026-11-27: "put all files
-                // directly ... in a TrulySuite folder - no sub folders";
-                // the phone's top folder needs All files access, which
-                // Google Play refuses, so Download/TrulySuite). No
-                // permission on Android 10+. Answers the name it got, or
-                // null.
-                "saveTrulySuite" -> {
-                    val path = call.argument<String>("path")
-                    val name = call.argument<String>("name") ?: "file"
-                    val mime = call.argument<String>("mime") ?: "application/octet-stream"
-                    if (path == null) {
-                        result.success(null)
-                        return@setMethodCallHandler
-                    }
-                    Thread {
-                        val got = try {
-                            saveTrulySuite(File(path), name, mime)
-                        } catch (e: Throwable) {
-                            Log.w(TAG, "TrulySuite save failed", e)
-                            null
-                        }
-                        activity.runOnUiThread { result.success(got) }
-                    }.start()
-                }
                 // Android's own "save as" screen for this one file (any
                 // folder, Drive, an SD card; no permission). Answers true
                 // when saved, false when they backed out.
@@ -373,139 +294,6 @@ class MediaSaveChannel(private val activity: Activity) {
             }
             activity.runOnUiThread { result.success(ok) }
         }.start()
-        return true
-    }
-
-    /** [source] into Download/TrulySuite; the name it was given, or null. */
-    private fun saveTrulySuite(source: File, name: String, mime: String): String? {
-        if (!source.exists()) return null
-        val place = "${Environment.DIRECTORY_DOWNLOADS}/$TRULY_SUITE"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val resolver = activity.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, name)
-                put(MediaStore.Downloads.MIME_TYPE, mime)
-                put(MediaStore.Downloads.RELATIVE_PATH, place)
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            val collection =
-                MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val uri = resolver.insert(collection, values) ?: return null
-            try {
-                resolver.openOutputStream(uri)?.use { out ->
-                    source.inputStream().use { it.copyTo(out) }
-                } ?: run {
-                    resolver.delete(uri, null, null)
-                    return null
-                }
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-                // The name Android gave it ("photo (1).jpg" beside another).
-                resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use {
-                    if (it.moveToFirst()) return it.getString(0) ?: name
-                }
-                return name
-            } catch (e: Exception) {
-                resolver.delete(uri, null, null)
-                throw e
-            }
-        }
-        @Suppress("DEPRECATION")
-        val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), TRULY_SUITE)
-        if (!folder.exists() && !folder.mkdirs()) return null
-        var target = File(folder, name)
-        var n = 1
-        val dot = name.lastIndexOf('.')
-        while (target.exists()) {
-            target = File(folder, if (dot > 0) "${name.substring(0, dot)} ($n)${name.substring(dot)}" else "$name ($n)")
-            n++
-        }
-        source.copyTo(target)
-        return target.name
-    }
-
-    private fun saveDownload(source: File, name: String, mime: String): Boolean {
-        if (!source.exists()) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val resolver = activity.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, name)
-                put(MediaStore.Downloads.MIME_TYPE, mime)
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            val collection =
-                MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val uri = resolver.insert(collection, values) ?: return false
-            try {
-                resolver.openOutputStream(uri)?.use { out ->
-                    source.inputStream().use { it.copyTo(out) }
-                } ?: run {
-                    resolver.delete(uri, null, null)
-                    return false
-                }
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-                return true
-            } catch (e: Exception) {
-                resolver.delete(uri, null, null)
-                throw e
-            }
-        }
-        @Suppress("DEPRECATION")
-        val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        if (!downloads.exists() && !downloads.mkdirs()) return false
-        source.copyTo(File(downloads, name), overwrite = true)
-        return true
-    }
-
-    /**
-     * Where a recording goes, under Music: [asked] when it is a place
-     * there ("Music/Interviews"), else Music/Truly. MediaStore refuses
-     * audio outside its own top folders, so nothing else is taken.
-     */
-    private fun audioPlace(asked: String?): String {
-        val place = asked?.trim()?.trim('/')
-        val music = Environment.DIRECTORY_MUSIC
-        if (place.isNullOrEmpty() || place.contains("..")) return "$music/$FOLDER"
-        return if (place == music || place.startsWith("$music/")) place else "$music/$FOLDER"
-    }
-
-    private fun saveAudio(source: File, name: String, mime: String, place: String): Boolean {
-        if (!source.exists()) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val resolver = activity.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.Audio.Media.DISPLAY_NAME, name)
-                put(MediaStore.Audio.Media.MIME_TYPE, mime)
-                put(MediaStore.Audio.Media.RELATIVE_PATH, place)
-                put(MediaStore.Audio.Media.IS_PENDING, 1)
-            }
-            val collection =
-                MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val uri = resolver.insert(collection, values) ?: return false
-            try {
-                resolver.openOutputStream(uri)?.use { out ->
-                    source.inputStream().use { it.copyTo(out) }
-                } ?: run {
-                    resolver.delete(uri, null, null)
-                    return false
-                }
-                values.clear()
-                values.put(MediaStore.Audio.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-                return true
-            } catch (e: Exception) {
-                resolver.delete(uri, null, null)
-                throw e
-            }
-        }
-        @Suppress("DEPRECATION")
-        val folder = File(Environment.getExternalStorageDirectory(), place)
-        if (!folder.exists() && !folder.mkdirs()) return false
-        source.copyTo(File(folder, name), overwrite = true)
         return true
     }
 }

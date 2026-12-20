@@ -1,0 +1,24 @@
+name: truly_qr
+description: "QR codes found in pictures an app already has (the user asked, 2026-12-19: every app that opens images shows where a QR code on the screen goes, opened in the browser only when tapped): read in pure Dart (zxing2) on every platform, the picture decoded by the engine, read once per picture, and QrLinkBar / QrFoundCard to show the link with Open in browser and Copy. No camera, no permission: scanning with the camera is truly_qr_scan's."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # NotificationBar, the tokens and TrulyLegal.open (the default browser).
+  truly_ui:
+    path: ../truly_ui
+  # The QR reader, pure Dart (BSD-style licence, a port of ZXing), so the
+  # same reader runs on Android, iPhone, Windows, Linux and the web.
+  zxing2: ^0.2.3
+  # "Read a QR code from a picture": the system photo picker (Android's own,
+  # no permission), as truly_beta, truly_notes and truly_camera_roll use.
+  image_picker: ^1.2.3
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

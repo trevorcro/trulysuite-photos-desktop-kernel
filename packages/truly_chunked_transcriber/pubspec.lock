@@ -754,6 +754,20 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  truly_folder_access:
+    dependency: transitive
+    description:
+      path: "../truly_folder_access"
+      relative: true
+    source: path
+    version: "0.1.0"
+  truly_kept_files:
+    dependency: "direct main"
+    description:
+      path: "../truly_kept_files"
+      relative: true
+    source: path
+    version: "0.1.0"
   truly_media:
     dependency: "direct main"
     description:

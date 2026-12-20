@@ -1,0 +1,23 @@
+name: truly_kept_files
+description: "An app's own files kept where an uninstall cannot take them (2026-12-19): a folder the user chose in Android's folder chooser, else Documents/TrulySuite/<App> through MediaStore; the first-launch chooser, the Settings card, and list / read / write / rename / delete / move in. NO permission."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The folder chooser, its grant and the documents in it, and the public
+  # folders (MediaStore): the one copy of each.
+  truly_folder_access:
+    path: ../truly_folder_access
+  truly_ui:
+    path: ../truly_ui
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

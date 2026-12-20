@@ -1,9 +1,11 @@
 # Builds a Truly app for Windows on a free GitHub-hosted Windows runner from
 # its ENCRYPTED Dart kernel (2026-12-18, the user: "ONCE ANDROID KERNEL
 # PROJECTS ARE ALL WORKING PROPERLY, THEN DO THE SAME FOR WINDOWS AND THEN
-# LINUX"). Copied into each public desktop kernel repo as
-# .github/workflows/windows.yml by desktop_github_build.ps1, which also sets
-# the kernel key secret and starts it.
+# LINUX"), and PUBLISHES it on trulysuite.com itself (the user, the same day:
+# "GITHUB IS SUPPOSED TO UPLOAD TO TRULYSUITE.COM", "ALL GITHUB BUILDS BY
+# DEFAULT SHOULD BE PUSHED TO TRULYSUITE.COM"). Copied into each public
+# desktop kernel repo as .github/workflows/windows.yml by
+# desktop_github_build.ps1, which also sets the secrets and starts it.
 #
 # The repo holds no Dart source: kernel/windows.dill.gz.enc is the app,
 # compiled for windows-x64 on the user's PC (tools\apple\kernel.ps1,
@@ -11,9 +13,15 @@
 # instead of compiling; gen_snapshot makes the app from it as usual. The C++
 # and CMake of the app and its plugins are public, as the Android repos'
 # Kotlin is. The Release folder is built as build_standalone_WINDOWS_EXE.ps1
-# builds it on the PC (not obfuscated, the whole icon font) and uploaded
-# encrypted (seal.sh); the PC packs it into the portable exe and the zip
-# (windows_package.ps1: Enigma Virtual Box is not on GitHub's runners).
+# builds it on the PC (not obfuscated, the whole icon font), then packed
+# HERE into the two downloads by the PC's own packer (windows_package.ps1 +
+# win_pack_portable_exe.ps1, copied in as .github/scripts/; Enigma Virtual
+# Box installed on the runner):
+#   TrulySuite-<name>-Windows.exe  the portable exe
+#   TrulySuite-<name>-Windows.zip  the same build unpacked
+# and sent as they are to trulysuite.com's /api/builds (upload_build.sh),
+# published: https://trulysuite.com/downloads/<file> serves them at once.
+# A sealed copy (seal.sh) stays a day as the run's artifact, the fallback.
 name: Windows build
 
 on:
@@ -31,6 +39,20 @@ on:
         description: The build number (the last part of the exe's version)
         required: true
         type: string
+      short:
+        description: The app's short name, e.g. camera (its uploads on trulysuite.com)
+        required: true
+        type: string
+      folder_title:
+        description: The folder inside the zip, e.g. Truly Suite Camera
+        required: false
+        type: string
+        default: ''
+      publish:
+        description: Publish on trulysuite.com (false sends the files private)
+        required: false
+        type: string
+        default: 'true'
 
 permissions:
   contents: read
@@ -42,7 +64,9 @@ env:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 120
+    # The build (~1 h at most) plus the upload's 180 minutes: GitHub runners
+    # upload slowly (the user, 2026-12-18). Do not tighten.
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
 
@@ -65,6 +89,23 @@ jobs:
           choco install nasm -y --no-progress | Out-Null
           if (-not (Test-Path 'C:\Program Files\NASM\nasm.exe')) { throw 'NASM did not install' }
           'C:\Program Files\NASM' | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+
+      # The portable exe's packer (freeware, with a console packer:
+      # enigmavbconsole.exe, which win_pack_portable_exe.ps1 looks for in
+      # Program Files). Its Inno Setup installer, silently.
+      - name: Enigma Virtual Box
+        shell: pwsh
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'enigmavb.exe'
+          for ($try = 1; $try -le 5; $try++) {
+            try { Invoke-WebRequest 'https://enigmaprotector.com/assets/files/enigmavb.exe' -OutFile $setup -UseBasicParsing; break }
+            catch { if ($try -eq 5) { throw }; Start-Sleep -Seconds (15 * $try) }
+          }
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait -PassThru
+          $console = @("${env:ProgramFiles(x86)}\Enigma Virtual Box\enigmavbconsole.exe",
+                       "$env:ProgramFiles\Enigma Virtual Box\enigmavbconsole.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $console) { throw "Enigma Virtual Box did not install (setup exit $($p.ExitCode))" }
+          "Enigma Virtual Box: $console"
 
       # Short paths (as on the PC: long ones break the native builds): the
       # checkout is copied to C:\b and built there.
@@ -89,28 +130,61 @@ jobs:
           flutter build windows --release --no-pub --no-tree-shake-icons --build-number "$env:BUILD_NUMBER"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Collect
+      # The two downloads, made by the PC's own packer (DESIGN DECISION #1:
+      # windows_package.ps1 is the one copy), into out\.
+      - name: Exe and zip
         shell: pwsh
         env:
           FOLDER: ${{ inputs.folder }}
+          NAME: ${{ inputs.name }}
+          FOLDER_TITLE: ${{ inputs.folder_title }}
         run: |
+          $ErrorActionPreference = 'Stop'
+          . (Join-Path $env:GITHUB_WORKSPACE '.github\scripts\windows_package.ps1')
+          $app = "C:\b\$env:FOLDER"
+          $cmake = Join-Path $app 'windows\CMakeLists.txt'
+          $binary = (Select-String -Path $cmake -Pattern 'set\(BINARY_NAME "([^"]+)"\)').Matches | Select-Object -First 1 |
+            ForEach-Object { $_.Groups[1].Value }
+          if (-not $binary) { throw "No BINARY_NAME in $cmake" }
+          $title = if ($env:FOLDER_TITLE) { $env:FOLDER_TITLE } else { "Truly Suite $env:NAME" }
           $out = Join-Path $env:GITHUB_WORKSPACE 'out'
-          New-Item -ItemType Directory -Force $out | Out-Null
-          Copy-Item "C:\b\$env:FOLDER\build\windows\x64\runner\Release" (Join-Path $out 'Release') -Recurse
-          Get-ChildItem (Join-Path $out 'Release') | Format-Table Name, Length
+          $made = New-WindowsAppPackages "$app\build\windows\x64\runner\Release" $binary $env:NAME $title $out
+          Get-ChildItem $out | Format-Table Name, Length
 
-      # Encrypted before upload (tools\apple\seal.sh): opened on the PC. A
-      # relative path: GNU tar takes "D:\..." for a remote host.
-      - name: Seal
+      # The fallback, kept a day: a sealed copy (tools\apple\seal.sh), as a
+      # public repo's artifacts can be downloaded by anyone signed in to
+      # GitHub.
+      - name: Seal a copy
         shell: bash
         env:
           TRULY_KERNEL_KEY: ${{ secrets.TRULY_KERNEL_KEY }}
-        run: bash .github/scripts/seal.sh out
+        run: |
+          set -euo pipefail
+          rm -rf sealed; mkdir sealed; cp out/* sealed/
+          bash .github/scripts/seal.sh sealed
+          ls -la sealed
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows-${{ inputs.name }}
-          path: out/
-          retention-days: 3
+          path: sealed/
+          retention-days: 1
           if-no-files-found: error
           compression-level: 0
+
+      # Published on trulysuite.com (upload_build.sh: /api/builds, then
+      # /downloads/<file> serves it). GitHub runners upload slowly (the
+      # user, 2026-12-18): 180 minutes. A failure is an error annotation on
+      # the run (desktop_github_build.ps1 -Collect reports what was
+      # published); the sealed artifact is still there.
+      - name: Publish on trulysuite.com
+        shell: bash
+        continue-on-error: true
+        timeout-minutes: 180
+        env:
+          BUILD_UPLOAD_TOKEN: ${{ secrets.BUILD_UPLOAD_TOKEN }}
+          BUILD_UPLOAD_URL: ${{ secrets.BUILD_UPLOAD_URL }}
+          BUILD_PUBLISH: ${{ inputs.publish }}
+          SHORT: ${{ inputs.short }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: bash .github/scripts/upload_build.sh out "$SHORT" windows "${{ github.run_id }}" "$BUILD_NUMBER"

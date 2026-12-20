@@ -32,6 +32,15 @@ dependencies:
   # (EmbeddedWords, 2026-12-15); pure Dart, re-exported.
   truly_embedded_words:
     path: ../truly_embedded_words
+  # Saving into Download/TrulySuite and Music through MediaStore: the one
+  # MediaStore writer is truly_folder_access's public folders (2026-12-19).
+  # No permission.
+  truly_folder_access:
+    path: ../truly_folder_access
+  # A QR code in a picture shown full screen: where it goes, Open in
+  # browser and Copy (QrLinkBar, 2026-12-19). Pure Dart, no permission.
+  truly_qr:
+    path: ../truly_qr
   video_player: ^2.14.0
   web: ^1.1.1
   video_player_win: ^3.3.1
@@ -44,7 +53,8 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
-  # Saving recordings into the phone's Music (android/, MediaSaveChannel.kt). iOS has none of it yet.
+  # Android's "save as" screen and the phone's own video encoder (android/,
+  # MediaSaveChannel.kt). iOS has none of it yet.
   # No permission to read the phone's photos: that is truly_media_library's
   # (the user asked, 2026-10-26).
   plugin:
