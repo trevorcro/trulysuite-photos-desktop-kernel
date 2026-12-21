@@ -24,8 +24,35 @@
 # flutter build --config-only lines, the mapping kept outside the app. The
 # Android APK workflow does not use it (APKs are never obfuscated, build
 # rule 8).
+#
+# "web" as the argument (2026-12-21, web_github_build.ps1): the web build's
+# two kernels, kernel/web-wasm.dill.gz.enc (dart2wasm) and
+# kernel/web-js.dill.gz.enc (dart2js, the JavaScript fallback), beside the
+# Android kernel in the app's Android repo, opened to $RUNNER_TEMP, Flutter's web
+# target patched by patch_flutter_web.py to finish from them
+# (TRULY_PREBUILT_WASM_DILL, TRULY_PREBUILT_JS_DILL), and the tool rebuilt.
 set -euo pipefail
 W="$GITHUB_WORKSPACE"
+# open <encrypted kernel> <plain kernel>
+open_kernel() {
+  local iv
+  iv=$(head -c 16 "$1" | od -An -tx1 | tr -d ' \n')
+  tail -c +17 "$1" | openssl enc -d -aes-256-cbc -K "$TRULY_KERNEL_KEY" -iv "$iv" | gunzip > "$2"
+  ls -la "$2"
+}
+if [ "${1:-}" = web ]; then
+  if [ -z "${TRULY_KERNEL_KEY:-}" ]; then echo "No TRULY_KERNEL_KEY secret: the kernels cannot be opened."; exit 1; fi
+  open_kernel "$W/kernel/web-wasm.dill.gz.enc" "$RUNNER_TEMP/wasm.dill"
+  open_kernel "$W/kernel/web-js.dill.gz.enc" "$RUNNER_TEMP/js.dill"
+  python3 -I "$W/.github/scripts/patch_flutter_web.py" "$FLUTTER_ROOT"
+  rm -f "$FLUTTER_ROOT/bin/cache/flutter_tools.snapshot" "$FLUTTER_ROOT/bin/cache/flutter_tools.stamp"
+  flutter --version
+  {
+    echo "TRULY_PREBUILT_WASM_DILL=$RUNNER_TEMP/wasm.dill"
+    echo "TRULY_PREBUILT_JS_DILL=$RUNNER_TEMP/js.dill"
+  } >> "$GITHUB_ENV"
+  exit 0
+fi
 K="$W/kernel/${1:-app.dill.gz.enc}"
 if [ ! -f "$K" ]; then echo "No kernel: a source build."; exit 0; fi
 if [ -z "${TRULY_KERNEL_KEY:-}" ]; then echo "No TRULY_KERNEL_KEY secret: the kernel cannot be opened."; exit 1; fi

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Truly Suite Photos</string>
+	<string>Photos by Truly Suite</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Show the photos and videos on this phone, to sort, edit and share them.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

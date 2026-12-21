@@ -1,0 +1,23 @@
+name: truly_text_reader
+description: "The words in a picture read on the device (the user approved, 2026-12-20: Photos by Truly Suite's search by the words in photos): Google ML Kit text recognition, Latin script only, its model bundled in the app (nothing downloaded, no INTERNET), on Android and iPhone. TextReader.read(path) gives the text and each line and word with a box from 0 to 1 over the picture. Elsewhere isSupported is false."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # ML Kit's on-device text recognition v2. Its Android side bundles the
+  # Latin model (com.google.mlkit:text-recognition, not the Play services
+  # one that is downloaded); the Chinese, Devanagari, Japanese and Korean
+  # models are only compileOnly there and are not in the app. On an iPhone
+  # its pod brings only GoogleMLKit/TextRecognition (Latin). 0.17.1 because
+  # it shares google_mlkit_commons ^0.13.0 with google_mlkit_face_detection
+  # 0.15.1 (the Camera has both).
+  google_mlkit_text_recognition: 0.17.1
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

@@ -19,13 +19,21 @@ set -u
 rootof() { grep -A 2 "\"name\": \"$1\"" .dart_tool/package_config.json \
   | sed -n 's/.*"rootUri": "file:\/\/\([^"]*\)".*/\1/p' | head -1 | sed 's:/*$::'; }
 ZN=$(rootof zstandard_native); ZI=$(rootof zstandard_ios)
+# The Mac's pod, zstandard_macos, wants it the same way (2026-12-21, the
+# Camera's first Mac run: "zstd source not found").
+ZM=$(rootof zstandard_macos)
 if [ -z "$ZN" ]; then echo "link_zstd: no zstandard in this app."; exit 0; fi
-echo "zstandard_native: $ZN  zstandard_ios: ${ZI:-none}"
+echo "zstandard_native: $ZN  zstandard_ios: ${ZI:-none}  zstandard_macos: ${ZM:-none}"
 if [ -f "$ZN/src/zstd/zstd.h" ]; then
   [ -n "$ZI" ] && ln -sfn "$ZN" "$(dirname "$ZI")/zstandard_native"
-  mkdir -p ios/.symlinks/plugins
-  ln -sfn "$ZN" ios/.symlinks/plugins/zstandard_native
-  echo "Linked zstandard_native beside zstandard_ios."
+  [ -n "$ZM" ] && ln -sfn "$ZN" "$(dirname "$ZM")/zstandard_native"
+  for p in ios macos; do
+    if [ -d "$p" ]; then
+      mkdir -p "$p/.symlinks/plugins"
+      ln -sfn "$ZN" "$p/.symlinks/plugins/zstandard_native"
+    fi
+  done
+  echo "Linked zstandard_native beside zstandard_ios / zstandard_macos."
 else
   echo "WARNING: $ZN has no src/zstd/zstd.h"; ls "$ZN" "$ZN/src" || true
 fi

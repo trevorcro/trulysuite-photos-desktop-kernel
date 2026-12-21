@@ -23,7 +23,10 @@
          Photo search's and the sensitive check's models are in the app.
          Overruled here as the Camera and the Phone do. The Media Editor's
          "Link" button (download a clip from a web address) cannot work
-         without it: reported, not changed. -->
+         without it: reported, not changed. Since 2026-12-20 ML Kit text
+         recognition (truly_text_reader, search by the words in photos)
+         brings the data transport library again: still removed here; its
+         Latin model is in the app, nothing is downloaded. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <!-- No permissions shared with the other Truly apps (the user asked,
@@ -40,7 +43,7 @@
     <permission android:name="com.trulysuite.permission.SEND_AUTO_REPLY" tools:node="remove" />
     <uses-permission android:name="com.trulysuite.permission.SEND_AUTO_REPLY" tools:node="remove" />
     <application
-        android:label="Truly Suite Photos"
+        android:label="Photos by Truly Suite"
         android:name="${applicationName}"
         android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher">

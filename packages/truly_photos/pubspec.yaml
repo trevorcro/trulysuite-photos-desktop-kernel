@@ -44,6 +44,11 @@ dependencies:
   # its index in SQLite (the package's build hook bundles the library).
   flutter_onnxruntime: 1.9.0
   sqlite3: 3.7.1
+  # Search by the words in photos (the user approved, 2026-12-20): ML Kit
+  # text recognition, Latin only, its model in the app, no INTERNET (the
+  # app's manifest removes the INTERNET ML Kit's reporting brings).
+  truly_text_reader:
+    path: ../truly_text_reader
 
 dev_dependencies:
   flutter_lints: ^4.0.0

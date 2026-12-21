@@ -1,0 +1,67 @@
+  <!-- "Loading <the app's name>…" with a spinner while the app downloads
+       (the user asked, 2026-12-02: "add a loading <app name> spinner to all
+       web apps"; first Truly One's alone, 2026-12-01). Put into every web
+       app's page by deploy.ps1 (Publish-Folder), which writes the app's
+       name where this says {{NAME}}; a page that has its own
+       #truly-loading is left as it is. Gone at Flutter's first frame. -->
+  <style>
+    #truly-loading {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 16px;
+      background: #fcf8fd; color: #1d1b20;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      transition: opacity .25s ease;
+    }
+    #truly-loading.gone { opacity: 0; pointer-events: none; }
+    #truly-loading .spin {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 4px solid #e8def8; border-top-color: #8e44ad;
+      animation: truly-spin 0.9s linear infinite;
+    }
+    #truly-loading .name { font-size: 20px; font-weight: 600;
+      text-align: center; padding: 0 24px; }
+    #truly-loading .slow { font-size: 14px; color: #6b6474; min-height: 1.2em;
+      text-align: center; padding: 0 24px; }
+    @keyframes truly-spin { to { transform: rotate(360deg); } }
+    @media (prefers-color-scheme: dark) {
+      #truly-loading { background: #141218; color: #e6e0e9; }
+      #truly-loading .slow { color: #a59fae; }
+    }
+  </style>
+  <div id="truly-loading" role="status" aria-live="polite">
+    <div class="spin" aria-hidden="true"></div>
+    <div class="name">Loading {{NAME}}…</div>
+    <div class="slow"></div>
+  </div>
+  <script>
+    (function () {
+      var box = document.getElementById('truly-loading');
+      var slow = box.querySelector('.slow');
+      var t1 = setTimeout(function () {
+        slow.textContent = 'Still loading. The first visit takes a little longer.';
+      }, 8000);
+      var t2 = setTimeout(function () {
+        slow.textContent = 'Still loading on a slow connection. Almost there…';
+      }, 25000);
+      var gone = false;
+      function done() {
+        if (gone) return;
+        gone = true;
+        clearTimeout(t1);
+        clearTimeout(t2);
+        clearInterval(watch);
+        box.classList.add('gone');
+        setTimeout(function () { box.remove(); }, 300);
+      }
+      window.addEventListener('flutter-first-frame', done, { once: true });
+      // Never left over the app: should a build not send that event, it
+      // goes five seconds after Flutter has put its own view on the page.
+      var seen = 0;
+      var watch = setInterval(function () {
+        if (!document.querySelector('flutter-view, flt-glass-pane')) return;
+        if (!seen) seen = Date.now();
+        else if (Date.now() - seen > 5000) done();
+      }, 500);
+    })();
+  </script>
