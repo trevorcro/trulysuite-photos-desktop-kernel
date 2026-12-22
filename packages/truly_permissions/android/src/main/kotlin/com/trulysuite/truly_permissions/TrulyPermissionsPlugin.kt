@@ -79,6 +79,15 @@ class TrulyPermissionsPlugin : FlutterPlugin, ActivityAware {
                     // Android's own dialog for a runtime group: true when
                     // all of it is allowed after (or was already), false
                     // when refused or Android will not ask any more.
+                    // The app's name as the launcher shows it (2026-12-21,
+                    // TrulyPermissions.ensure's "Camera is off for <app>").
+                    "appName" -> result.success(
+                        try {
+                            context.applicationInfo.loadLabel(context.packageManager).toString()
+                        } catch (e: Exception) {
+                            null
+                        }
+                    )
                     "ask" -> {
                         val kind = call.argument<String>("kind") ?: ""
                         pendingAsk?.success(false)
@@ -193,7 +202,7 @@ class TrulyPermissionsPlugin : FlutterPlugin, ActivityAware {
         mapOf("applies" to applies, "granted" to (applies && granted), "partial" to (applies && partial))
 
     private fun check(context: Context, kind: String, declared: Set<String>): Map<String, Boolean> {
-        RUNTIME[kind]?.let { return runtime(context, it, declared) }
+        RUNTIME[kind]?.let { return runtime(context, kind, it, declared) }
         val sdk = Build.VERSION.SDK_INT
         val pkg = context.packageName
         return when (kind) {
@@ -268,7 +277,7 @@ class TrulyPermissionsPlugin : FlutterPlugin, ActivityAware {
      * Android. All allowed: granted; some (photos picked one by one, an
      * approximate location): partial.
      */
-    private fun runtime(context: Context, group: List<Pair<String, IntRange>>, declared: Set<String>): Map<String, Boolean> {
+    private fun runtime(context: Context, kind: String, group: List<Pair<String, IntRange>>, declared: Set<String>): Map<String, Boolean> {
         val sdk = Build.VERSION.SDK_INT
         val asked = group.filter { (name, sdks) -> name in declared && sdk in sdks }.map { it.first }
         if (asked.isEmpty()) return result(false)
@@ -280,10 +289,26 @@ class TrulyPermissionsPlugin : FlutterPlugin, ActivityAware {
             asked.any { it == READ_MEDIA_IMAGES || it == READ_MEDIA_VIDEO } &&
             ContextCompat.checkSelfPermission(context, READ_MEDIA_VISUAL_USER_SELECTED) ==
             PackageManager.PERMISSION_GRANTED
+        // 2026-12-21 (TrulyPermissions.ensure): never asked = undetermined
+        // (Android's dialog would show); asked before and Android offers no
+        // rationale = denied, "don't ask again": only App info turns it on.
+        val everAsked = context
+            .getSharedPreferences("truly_permissions", Context.MODE_PRIVATE)
+            .getBoolean("asked.$kind", false)
+        val missing = asked.filter {
+            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+        }
+        val activity = context as? Activity
+        val rationale = activity != null &&
+            missing.any { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
+        val denied = allowed < asked.size && everAsked && activity != null && !rationale
+        val undetermined = allowed < asked.size && !everAsked
         return when {
             allowed == asked.size -> result(true, granted = true)
             allowed > 0 || selected -> result(true, partial = true)
+                .plus(mapOf("denied" to denied, "undetermined" to undetermined))
             else -> result(true)
+                .plus(mapOf("denied" to denied, "undetermined" to undetermined))
         }
     }
 

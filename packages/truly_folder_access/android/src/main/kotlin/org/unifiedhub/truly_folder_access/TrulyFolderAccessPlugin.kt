@@ -26,6 +26,7 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /**
@@ -64,8 +65,33 @@ import java.util.concurrent.Executors
  *   installedAt                             when this app was installed (ms),
  *                                           to tell a reinstall from a choice
  *                                           Android's backup put back
+ * Moves and copies inside the phone (2026-12-22, the user: "MOVING SHOULD
+ * OCCUR ENTIRELY WITHIN THE PHONE AND BE VERY FAST. COPY SHOULD OCCUR
+ * ENTIRELY WITHIN THE PHONE"): no byte ever goes through Dart.
+ *   move {tree, id, fromParent, toParent, toTree?}
+ *                                           DocumentsContract.moveDocument (the
+ *                                           provider moves it, no copy); the
+ *                                           moved document in toTree (else
+ *                                           tree), or null when the provider
+ *                                           does not move it (FLAG_SUPPORTS_MOVE)
+ *   copy {tree, id, toParent, toTree?}      DocumentsContract.copyDocument (the
+ *                                           provider copies it); the copy, or
+ *                                           null when it does not
+ *                                           (FLAG_SUPPORTS_COPY)
+ *   copyTree {job, tree, id, toTree, toParent, name}
+ *                                           a file or a whole folder copied here
+ *                                           in Kotlin on its own thread, stream
+ *                                           to stream with a 1 MB buffer;
+ *                                           copyProgress {job, bytes, bytesTotal,
+ *                                           files, filesTotal, name} sent to Dart
+ *                                           at most 4 a second; the copy's
+ *                                           document when done
+ *   cancelCopy {job}                        copyTree job stopped (its half-written
+ *                                           file deleted; it fails "cancelled")
+ *   publicMove {uri, path}                  a public file moved to another public
+ *                                           folder by its RELATIVE_PATH (no copy)
  * A document is {id, uri, name, mime, modified, size, folder, canWrite,
- * canDelete, canRename, canAdd, path}; path is the file's own path where
+ * canDelete, canRename, canAdd, canMove, canCopy, path}; path is the file's own path where
  * it is in the phone's own storage (null elsewhere: a cloud app, an SD
  * card), which this app may or may not be let read.
  *
@@ -117,6 +143,12 @@ class TrulyFolderAccessPlugin :
     private var pending: MethodChannel.Result? = null
     private var pendingWrite = false
     private val io = Executors.newFixedThreadPool(2)
+
+    /** copyTree's jobs, each on its own thread, so a long copy never holds up io. */
+    private val copies = Executors.newCachedThreadPool()
+
+    /** copyTree jobs asked to stop. */
+    private val stopped: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val main = Handler(Looper.getMainLooper())
 
     override fun onAttachedToEngine(engine: FlutterPlugin.FlutterPluginBinding) {
@@ -239,6 +271,31 @@ class TrulyFolderAccessPlugin :
                 DocumentsContract.renameDocument(ctx.contentResolver, uriArg(call), call.argument<String>("name") ?: throw IllegalArgumentException("no name"))?.toString()
             }
             "delete" -> background(result) { DocumentsContract.deleteDocument(ctx.contentResolver, uriArg(call)) }
+            "move" -> background(result) {
+                val tree = uriArg(call, "tree")
+                val toTree = call.argument<String>("toTree")?.let { Uri.parse(it) } ?: tree
+                move(
+                    ctx, tree, toTree,
+                    call.argument<String>("id") ?: throw IllegalArgumentException("no id"),
+                    call.argument<String>("fromParent") ?: throw IllegalArgumentException("no fromParent"),
+                    call.argument<String>("toParent") ?: throw IllegalArgumentException("no toParent"),
+                )
+            }
+            "copy" -> background(result) {
+                val tree = uriArg(call, "tree")
+                val toTree = call.argument<String>("toTree")?.let { Uri.parse(it) } ?: tree
+                providerCopy(
+                    ctx, tree, toTree,
+                    call.argument<String>("id") ?: throw IllegalArgumentException("no id"),
+                    call.argument<String>("toParent") ?: throw IllegalArgumentException("no toParent"),
+                )
+            }
+            "copyTree" -> copyTree(ctx, call, result)
+            "cancelCopy" -> {
+                call.argument<String>("job")?.let { stopped.add(it) }
+                result.success(true)
+            }
+            "publicMove" -> background(result) { publicMove(ctx, uriArg(call), relativeArg(call)) }
             else -> result.notImplemented()
         }
     }
@@ -372,6 +429,8 @@ class TrulyFolderAccessPlugin :
             "canDelete" to ((flags and Document.FLAG_SUPPORTS_DELETE) != 0),
             "canRename" to ((flags and Document.FLAG_SUPPORTS_RENAME) != 0),
             "canAdd" to ((flags and Document.FLAG_DIR_SUPPORTS_CREATE) != 0),
+            "canMove" to ((flags and Document.FLAG_SUPPORTS_MOVE) != 0),
+            "canCopy" to ((flags and Document.FLAG_SUPPORTS_COPY) != 0),
             "path" to pathOf(tree, id),
         )
     }
@@ -527,6 +586,212 @@ class TrulyFolderAccessPlugin :
         val made = DocumentsContract.createDocument(ctx.contentResolver, folder, Document.MIME_TYPE_DIR, name)
             ?: throw IllegalStateException("the folder made no folder")
         return document(ctx, tree, DocumentsContract.getDocumentId(made))
+    }
+
+    // ------------------------------------------- moves and copies, in place
+
+    /** The provider's flags for [doc]; 0 when it says none. */
+    private fun flagsOf(ctx: Context, doc: Uri): Int {
+        ctx.contentResolver.query(doc, arrayOf(Document.COLUMN_FLAGS), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) return c.getInt(0)
+        }
+        return 0
+    }
+
+    /**
+     * [id] moved by its provider from [fromParent] (in [tree]) into
+     * [toParent] (in [toTree]): nothing copied. Null when the provider
+     * does not move it; a failure throws.
+     */
+    private fun move(ctx: Context, tree: Uri, toTree: Uri, id: String, fromParent: String, toParent: String): Map<String, Any?>? {
+        val doc = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+        if ((flagsOf(ctx, doc) and Document.FLAG_SUPPORTS_MOVE) == 0) return null
+        val moved = try {
+            DocumentsContract.moveDocument(
+                ctx.contentResolver,
+                doc,
+                DocumentsContract.buildDocumentUriUsingTree(tree, fromParent),
+                DocumentsContract.buildDocumentUriUsingTree(toTree, toParent),
+            )
+        } catch (e: UnsupportedOperationException) {
+            null
+        } ?: return null
+        return document(ctx, toTree, DocumentsContract.getDocumentId(moved))
+    }
+
+    /**
+     * [id] copied by its provider into [toParent] (in [toTree]), keeping
+     * its name. Null when the provider does not copy it; a failure throws.
+     */
+    private fun providerCopy(ctx: Context, tree: Uri, toTree: Uri, id: String, toParent: String): Map<String, Any?>? {
+        val doc = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+        if ((flagsOf(ctx, doc) and Document.FLAG_SUPPORTS_COPY) == 0) return null
+        val made = try {
+            DocumentsContract.copyDocument(
+                ctx.contentResolver, doc, DocumentsContract.buildDocumentUriUsingTree(toTree, toParent),
+            )
+        } catch (e: UnsupportedOperationException) {
+            null
+        } ?: return null
+        return document(ctx, toTree, DocumentsContract.getDocumentId(made))
+    }
+
+    /** How far one copyTree job has got. */
+    private class Progress(val job: String) {
+        var bytes = 0L
+        var bytesTotal = 0L
+        var files = 0
+        var filesTotal = 0
+        var name = ""
+        var sentAt = 0L
+    }
+
+    /** copyProgress sent to Dart, at most 4 a second unless [now]. */
+    private fun report(p: Progress, now: Boolean = false) {
+        val at = System.currentTimeMillis()
+        if (!now && at - p.sentAt < 250) return
+        p.sentAt = at
+        val m = mapOf(
+            "job" to p.job,
+            "bytes" to p.bytes,
+            "bytesTotal" to p.bytesTotal,
+            "files" to p.files,
+            "filesTotal" to p.filesTotal,
+            "name" to p.name,
+        )
+        main.post { channel?.invokeMethod("copyProgress", m) }
+    }
+
+    private fun checkGoing(p: Progress) {
+        if (stopped.contains(p.job)) throw IllegalStateException("cancelled")
+    }
+
+    /** [parent]'s children as (id, name, mime, size). */
+    private fun childRows(ctx: Context, tree: Uri, parent: String): List<Array<Any?>> {
+        val out = ArrayList<Array<Any?>>()
+        val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
+        ctx.contentResolver.query(uri, COLUMNS, null, null, null)?.use { c ->
+            while (c.moveToNext()) {
+                out += arrayOf<Any?>(
+                    c.getString(0), c.getString(1) ?: "file",
+                    c.getString(2) ?: "application/octet-stream",
+                    if (c.isNull(4)) 0L else c.getLong(4),
+                )
+            }
+        }
+        return out
+    }
+
+    /** [id]'s (name, mime, size), or null when it is not there. */
+    private fun docRow(ctx: Context, tree: Uri, id: String): Array<Any?>? {
+        val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+        ctx.contentResolver.query(uri, COLUMNS, null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                return arrayOf(
+                    c.getString(1) ?: "file", c.getString(2) ?: "application/octet-stream",
+                    if (c.isNull(4)) 0L else c.getLong(4),
+                )
+            }
+        }
+        return null
+    }
+
+    /** The files and bytes under [id] counted first, so progress has a total. */
+    private fun count(ctx: Context, tree: Uri, id: String, mime: String, size: Long, p: Progress) {
+        checkGoing(p)
+        if (mime != Document.MIME_TYPE_DIR) {
+            p.filesTotal++
+            p.bytesTotal += size
+            return
+        }
+        for (child in childRows(ctx, tree, id)) {
+            count(ctx, tree, child[0] as String, child[2] as String, child[3] as Long, p)
+        }
+    }
+
+    private fun copyTree(ctx: Context, call: MethodCall, result: MethodChannel.Result) {
+        val job = call.argument<String>("job") ?: return result.error("folder_access", "no job", null)
+        copies.execute {
+            val answer = try {
+                val tree = uriArg(call, "tree")
+                val toTree = uriArg(call, "toTree")
+                val id = call.argument<String>("id") ?: throw IllegalArgumentException("no id")
+                val toParent = call.argument<String>("toParent") ?: DocumentsContract.getTreeDocumentId(toTree)
+                val name = call.argument<String>("name") ?: "file"
+                val row = docRow(ctx, tree, id) ?: throw IllegalStateException("not found: $id")
+                val p = Progress(job)
+                count(ctx, tree, id, row[1] as String, row[2] as Long, p)
+                report(p, now = true)
+                val made = copyOne(ctx, tree, id, row[1] as String, toTree, toParent, name, p)
+                report(p, now = true)
+                Result.success(made)
+            } catch (e: Exception) {
+                Result.failure(e)
+            } finally {
+                stopped.remove(job)
+            }
+            main.post {
+                answer.fold(
+                    { result.success(it) },
+                    { result.error("folder_access", it.message ?: it.javaClass.simpleName, null) },
+                )
+            }
+        }
+    }
+
+    /** The type a new file is given: its own when its name says the same, else bytes (no extension added). */
+    private fun newFileMime(name: String, mime: String): String =
+        if (mimeOf(name) == mime) mime else "application/octet-stream"
+
+    /** [id] (a file or a folder with everything in it) copied into [toParent] as [name]; the copy. */
+    private fun copyOne(
+        ctx: Context, tree: Uri, id: String, mime: String,
+        toTree: Uri, toParent: String, name: String, p: Progress,
+    ): Map<String, Any?>? {
+        checkGoing(p)
+        val resolver = ctx.contentResolver
+        val target = DocumentsContract.buildDocumentUriUsingTree(toTree, toParent)
+        if (mime == Document.MIME_TYPE_DIR) {
+            val made = DocumentsContract.createDocument(resolver, target, Document.MIME_TYPE_DIR, name)
+                ?: throw IllegalStateException("the folder made no folder")
+            val madeId = DocumentsContract.getDocumentId(made)
+            for (child in childRows(ctx, tree, id)) {
+                copyOne(ctx, tree, child[0] as String, child[2] as String, toTree, madeId, child[1] as String, p)
+            }
+            return document(ctx, toTree, madeId)
+        }
+        p.name = name
+        report(p)
+        val source = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+        val made = DocumentsContract.createDocument(resolver, target, newFileMime(name, mime), name)
+            ?: throw IllegalStateException("the folder made no file")
+        try {
+            val input = resolver.openInputStream(source) ?: throw IllegalStateException("cannot read $name")
+            input.use {
+                val output = resolver.openOutputStream(made, "w") ?: throw IllegalStateException("cannot write $name")
+                output.use { out ->
+                    val buffer = ByteArray(1 shl 20)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        out.write(buffer, 0, n)
+                        p.bytes += n
+                        checkGoing(p)
+                        report(p)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // Nothing half-written is left.
+            try {
+                DocumentsContract.deleteDocument(resolver, made)
+            } catch (ignored: Exception) {
+            }
+            throw e
+        }
+        p.files++
+        report(p)
+        return document(ctx, toTree, DocumentsContract.getDocumentId(made))
     }
 
     // -------------------------------------------------------- public folders
@@ -744,6 +1009,24 @@ class TrulyFolderAccessPlugin :
         val values = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, name) }
         if (ctx.contentResolver.update(uri, values, null, null) < 1) {
             throw IllegalStateException("cannot rename to $name")
+        }
+        return publicDocument(ctx, rel, uri)
+    }
+
+    /** A public file moved to the public folder [rel]: its RELATIVE_PATH changed, nothing copied. */
+    private fun publicMove(ctx: Context, uri: Uri, rel: String): Map<String, Any?>? {
+        if (uri.scheme == "file") {
+            val f = File(uri.path ?: throw IllegalArgumentException("no path"))
+            val dir = publicDir(rel)
+            if (!dir.isDirectory && !dir.mkdirs()) throw IllegalStateException("cannot make $rel")
+            val to = File(dir, f.name)
+            if (to.exists() || !f.renameTo(to)) throw IllegalStateException("cannot move to $rel")
+            return publicDocument(ctx, rel, Uri.fromFile(to))
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) throw IllegalStateException("cannot move to $rel")
+        val values = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, "$rel/") }
+        if (ctx.contentResolver.update(uri, values, null, null) < 1) {
+            throw IllegalStateException("cannot move to $rel")
         }
         return publicDocument(ctx, rel, uri)
     }

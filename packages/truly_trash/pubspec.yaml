@@ -13,6 +13,10 @@ dependencies:
   # The Trash screen's tools, dialogs, bar and spacing.
   truly_ui:
     path: ../truly_ui
+  # The path helpers with no disk in them (FilePaths: nameOf, join, inside,
+  # a numbered name), one copy for every file source (2026-12-21).
+  truly_file_source:
+    path: ../truly_file_source
 
 dev_dependencies:
   flutter_lints: ^4.0.0

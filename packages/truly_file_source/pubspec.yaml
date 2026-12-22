@@ -1,0 +1,20 @@
+name: truly_file_source
+description: "The file system as an interface (the user asked, 2026-12-21): roots, folders listed, made, renamed, copied, moved, trashed, read and written, behind one abstract FileSource, so Files' screens (truly_files_ui) run over the phone's own storage (truly_files) or a remote phone (Cloud File Server by Truly). Pure Dart and foundation: no dart:io, builds for the web."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  # foundation only (ChangeNotifier, immutable): no widgets, no dart:io, no
+  # plugin, no permission.
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  # test/: what every source does, tried on MemoryFileSource.
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0

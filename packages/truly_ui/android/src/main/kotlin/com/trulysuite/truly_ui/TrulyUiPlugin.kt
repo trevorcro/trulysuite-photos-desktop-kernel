@@ -33,6 +33,7 @@ class TrulyUiPlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewIntentList
                 when (call.method) {
                     "openedBy" -> result.success(openedBy)
                     "ownPackage" -> result.success(own)
+                    "insertCalendarEvent" -> result.success(insertCalendarEvent(call.arguments as? Map<*, *>))
                     else -> result.notImplemented()
                 }
             }
@@ -65,6 +66,48 @@ class TrulyUiPlugin : FlutterPlugin, ActivityAware, PluginRegistry.NewIntentList
     override fun onNewIntent(intent: Intent): Boolean {
         binding?.activity?.let { openedBy = referrerOf(it) }
         return false
+    }
+
+    /**
+     * The phone's own calendar app opened on its "new event" screen, filled
+     * in (the user, 2026-12-21: "an insert into phones calendar option"):
+     * ACTION_INSERT on CalendarContract.Events, no calendar permission (the
+     * calendar app saves it, after the person taps Save). Answers false when
+     * no app takes it.
+     */
+    private fun insertCalendarEvent(args: Map<*, *>?): Boolean {
+        val activity = binding?.activity ?: return false
+        if (args == null) return false
+        val intent = Intent(Intent.ACTION_INSERT).apply {
+            data = android.provider.CalendarContract.Events.CONTENT_URI
+            (args["title"] as? String)?.let {
+                putExtra(android.provider.CalendarContract.Events.TITLE, it)
+            }
+            (args["notes"] as? String)?.let {
+                putExtra(android.provider.CalendarContract.Events.DESCRIPTION, it)
+            }
+            (args["place"] as? String)?.let {
+                putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, it)
+            }
+            (args["start"] as? Number)?.let {
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, it.toLong())
+            }
+            (args["end"] as? Number)?.let {
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, it.toLong())
+            }
+            if (args["allDay"] == true) {
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, true)
+            }
+            (args["rrule"] as? String)?.let {
+                putExtra(android.provider.CalendarContract.Events.RRULE, it)
+            }
+        }
+        return try {
+            activity.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
 
     private fun referrerOf(activity: Activity): String? = try {
