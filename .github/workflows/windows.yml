@@ -19,7 +19,7 @@
 # Box installed on the runner):
 #   TrulySuite-<name>-Windows.exe  the portable exe
 #   TrulySuite-<name>-Windows.zip  the same build unpacked
-# and sent as they are to trulysuite.com's /api/builds (upload_build.sh),
+# and sent as they are to trulysuite.com's /api/builds (publish_build.py),
 # published: https://trulysuite.com/downloads/<file> serves them at once.
 # A sealed copy (seal.sh) stays a day as the run's artifact, the fallback.
 name: Windows build
@@ -55,7 +55,9 @@ on:
         default: 'true'
 
 permissions:
-  contents: read
+  # write: the downloads go into a GitHub Release of this repo, which
+  # trulysuite.com pulls from (publish_build.py; the user, 2026-12-22).
+  contents: write
 
 env:
   # Must be the PC's Flutter exactly: the kernel's format is tied to it.
@@ -172,7 +174,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-      # Published on trulysuite.com (upload_build.sh: /api/builds, then
+      # Published on trulysuite.com (publish_build.py: /api/builds, then
       # /downloads/<file> serves it). GitHub runners upload slowly (the
       # user, 2026-12-18): 180 minutes. A failure is an error annotation on
       # the run (desktop_github_build.ps1 -Collect reports what was
@@ -182,9 +184,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 180
         env:
+          GH_TOKEN: ${{ github.token }}
           BUILD_UPLOAD_TOKEN: ${{ secrets.BUILD_UPLOAD_TOKEN }}
           BUILD_UPLOAD_URL: ${{ secrets.BUILD_UPLOAD_URL }}
           BUILD_PUBLISH: ${{ inputs.publish }}
           SHORT: ${{ inputs.short }}
           BUILD_NUMBER: ${{ inputs.build_number }}
-        run: bash .github/scripts/upload_build.sh out "$SHORT" windows "${{ github.run_id }}" "$BUILD_NUMBER"
+        # The Windows runner's Python is "python" (no python3).
+        run: python -I .github/scripts/publish_build.py out "$SHORT" windows "${{ github.run_id }}" "$BUILD_NUMBER"

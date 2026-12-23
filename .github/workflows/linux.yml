@@ -19,7 +19,7 @@
 # tools\github\appimage_packages.py (copied in as .github/scripts/), and all
 # three PUBLISHED on trulysuite.com from here (the user, 2026-12-18: "GITHUB
 # IS SUPPOSED TO UPLOAD TO TRULYSUITE.COM"): sent as they are to /api/builds
-# (upload_build.sh), then https://trulysuite.com/downloads/<file> serves
+# (publish_build.py), then https://trulysuite.com/downloads/<file> serves
 # them. A sealed copy (seal.sh) stays a day as the run's artifact, the
 # fallback.
 name: Linux build
@@ -54,7 +54,9 @@ on:
         default: 'true'
 
 permissions:
-  contents: read
+  # write: the downloads go into a GitHub Release of this repo, which
+  # trulysuite.com pulls from (publish_build.py; the user, 2026-12-22).
+  contents: write
 
 env:
   # Must be the PC's Flutter exactly: the kernel's format is tied to it.
@@ -219,7 +221,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-      # Published on trulysuite.com (upload_build.sh: /api/builds, then
+      # Published on trulysuite.com (publish_build.py: /api/builds, then
       # /downloads/<file> serves it). GitHub runners upload slowly (the
       # user, 2026-12-18): 180 minutes, so a 500 MB file at 50 KB/s still
       # makes it. A failure is an error annotation on the run
@@ -228,9 +230,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 180
         env:
+          GH_TOKEN: ${{ github.token }}
           BUILD_UPLOAD_TOKEN: ${{ secrets.BUILD_UPLOAD_TOKEN }}
           BUILD_UPLOAD_URL: ${{ secrets.BUILD_UPLOAD_URL }}
           BUILD_PUBLISH: ${{ inputs.publish }}
           SHORT: ${{ inputs.short }}
           BUILD_NUMBER: ${{ inputs.build_number }}
-        run: bash .github/scripts/upload_build.sh out "$SHORT" linux "${{ github.run_id }}" "$BUILD_NUMBER"
+        run: python3 -I .github/scripts/publish_build.py out "$SHORT" linux "${{ github.run_id }}" "$BUILD_NUMBER"
