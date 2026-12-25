@@ -1,0 +1,25 @@
+name: truly_save
+description: "Save to phone, for every Truly app: asks where (Download/TrulySuite, or a place of the user's own), saves one file or several, and answers the words that say where they went. Out of truly_media (2026-12-25), so an app that only saves a file (Mail's .eml) takes in no player and no photo permission. NO permission."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Download/TrulySuite (MediaStore), the "save as" screen and the folder
+  # chooser.
+  truly_folder_access:
+    path: ../truly_folder_access
+  truly_ui:
+    path: ../truly_ui
+  shared_preferences: ^2.5.5
+  # A computer's Save as dialog, and the iPhone's share sheet.
+  file_selector: ^1.1.0
+  share_plus: 13.3.1
+
+dev_dependencies:
+  flutter_lints: ^4.0.0

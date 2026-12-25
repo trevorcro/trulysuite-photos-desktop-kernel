@@ -44,6 +44,12 @@ import java.util.concurrent.Executors
  *   pick {initial: [relative paths], write}  the chooser, opened at the first
  *                                           initial folder there; {uri, name,
  *                                           write} or null
+ *                                           (+ where, the folder in words:
+ *                                           "Documents/Work")
+ *   saveAs {path, name, mime}               Android's own "save as" screen for
+ *                                           one file (any folder, a cloud app, an
+ *                                           SD card): {uri, where} once written,
+ *                                           null when backed out of
  *   persisted                               [{uri, read, write}] still granted
  *                                           and still there
  *   release {uri}                           the grant given back
@@ -126,7 +132,9 @@ class TrulyFolderAccessPlugin :
     companion object {
         private const val CHANNEL = "trulysuite/folder_access"
         private const val CODE = 7452
+        private const val SAVE_CODE = 7453
         private const val STORAGE = "com.android.externalstorage.documents"
+        private const val DOWNLOADS = "com.android.providers.downloads.documents"
         private val COLUMNS = arrayOf(
             Document.COLUMN_DOCUMENT_ID,
             Document.COLUMN_DISPLAY_NAME,
@@ -142,6 +150,9 @@ class TrulyFolderAccessPlugin :
     private var binding: ActivityPluginBinding? = null
     private var pending: MethodChannel.Result? = null
     private var pendingWrite = false
+
+    /** The file and call waiting on the "save as" screen. */
+    private var pendingSave: Pair<File, MethodChannel.Result>? = null
     private val io = Executors.newFixedThreadPool(2)
 
     /** copyTree's jobs, each on its own thread, so a long copy never holds up io. */
@@ -188,6 +199,12 @@ class TrulyFolderAccessPlugin :
             "pick" -> pick(
                 call.argument<List<String>>("initial") ?: emptyList(),
                 call.argument<Boolean>("write") ?: false,
+                result,
+            )
+            "saveAs" -> saveAs(
+                File(call.argument<String>("path") ?: return result.error("folder_access", "no path", null)),
+                call.argument<String>("name") ?: "file",
+                call.argument<String>("mime") ?: "application/octet-stream",
                 result,
             )
             "persisted" -> background(result) { persisted(ctx) }
@@ -344,7 +361,81 @@ class TrulyFolderAccessPlugin :
         }
     }
 
+    private fun saveAs(source: File, name: String, mime: String, result: MethodChannel.Result) {
+        val activity: Activity = binding?.activity
+            ?: return result.error("folder_access", "no activity", null)
+        if (pendingSave != null) return result.success(null)
+        pendingSave = source to result
+        try {
+            activity.startActivityForResult(
+                Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(mime)
+                    .putExtra(Intent.EXTRA_TITLE, name),
+                SAVE_CODE,
+            )
+        } catch (e: Exception) {
+            pendingSave = null
+            result.error("folder_access", e.message ?: e.javaClass.simpleName, null)
+        }
+    }
+
+    private fun saved(resultCode: Int, data: Intent?) {
+        val (source, result) = pendingSave ?: return
+        pendingSave = null
+        val uri = data?.data
+        val ctx = context
+        if (resultCode != Activity.RESULT_OK || uri == null || ctx == null) return result.success(null)
+        background(result) {
+            // Nothing is deleted when this fails: it may be a file of theirs
+            // they chose to replace. "wt": a longer one leaves no tail.
+            (ctx.contentResolver.openOutputStream(uri, "wt") ?: throw IllegalStateException("cannot write")).use { out ->
+                source.inputStream().use { it.copyTo(out) }
+            }
+            mapOf("uri" to uri.toString(), "where" to whereOf(ctx, uri, DocumentsContract.getDocumentId(uri)))
+        }
+    }
+
+    /**
+     * Where a document is, in words to show: "Download/a.eml" in the phone's
+     * own storage, "SD card/..." on a card; elsewhere the app that keeps it
+     * and the name ("Drive/a.eml").
+     */
+    private fun whereOf(ctx: Context, uri: Uri, id: String): String {
+        val path = id.substringAfter(':', "").trim('/')
+        if (uri.authority == STORAGE) {
+            val root = id.substringBefore(':')
+            val place = when (root) {
+                "primary" -> ""
+                "home" -> "Documents"
+                else -> "SD card"
+            }
+            return listOf(place, path).filter { it.isNotEmpty() }.joinToString("/")
+                .ifEmpty { "the phone's storage" }
+        }
+        val name = nameAt(ctx, uri)
+        val app = if (uri.authority == DOWNLOADS) "Download" else try {
+            val provider = ctx.packageManager.resolveContentProvider(uri.authority ?: "", 0)
+            provider?.loadLabel(ctx.packageManager)?.toString()
+        } catch (e: Exception) {
+            null
+        }
+        return listOfNotNull(app, name).joinToString("/").ifEmpty { "the place you chose" }
+    }
+
+    private fun nameAt(ctx: Context, uri: Uri): String? = try {
+        ctx.contentResolver.query(uri, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0)?.takeIf { n -> n.isNotEmpty() } else null
+        }
+    } catch (e: Exception) {
+        null
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode == SAVE_CODE) {
+            saved(resultCode, data)
+            return true
+        }
         if (requestCode != CODE) return false
         val result = pending ?: return true
         pending = null
@@ -374,7 +465,15 @@ class TrulyFolderAccessPlugin :
                 return true
             }
         }
-        result.success(mapOf("uri" to tree.toString(), "name" to folderName(ctx, tree), "write" to write))
+        val id = DocumentsContract.getTreeDocumentId(tree)
+        result.success(
+            mapOf(
+                "uri" to tree.toString(),
+                "name" to folderName(ctx, tree),
+                "write" to write,
+                "where" to whereOf(ctx, DocumentsContract.buildDocumentUriUsingTree(tree, id), id),
+            ),
+        )
         return true
     }
 

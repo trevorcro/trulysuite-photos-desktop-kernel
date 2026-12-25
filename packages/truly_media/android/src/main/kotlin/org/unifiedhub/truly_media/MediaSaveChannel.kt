@@ -7,19 +7,15 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 /**
- * The `trustedmutuals/media_save` channel: Android's own "save as" screen
- * for one file (saveAs), and the phone's own encoder making a video H.264
- * (toH264) or smaller (shrinkVideo, cancelShrink). Saving into the
- * phone's shared folders through MediaStore (Download/TrulySuite, Music)
- * is truly_folder_access's public folders since 2026-12-19, the one
- * MediaStore writer; its three copies here (saveTrulySuite, saveAudio,
- * saveDownload) were deleted.
+ * The `trustedmutuals/media_save` channel: the phone's own encoder making a
+ * video H.264 (toH264) or smaller (shrinkVideo, cancelShrink). Saving to the
+ * phone is truly_folder_access's: its shared folders since 2026-12-19, and
+ * Android's "save as" screen since 2026-12-25.
  */
 class MediaSaveChannel(private val activity: Activity) {
     companion object {
         const val CHANNEL = "trustedmutuals/media_save"
         private const val TAG = "MediaSave"
-        private const val SAVE_AS_REQUEST = 7461
     }
 
     /** The channel, to tell Dart how far a shrink has got (shrinkProgress). */
@@ -38,32 +34,6 @@ class MediaSaveChannel(private val activity: Activity) {
         channel = made
         made.setMethodCallHandler { call, result ->
             when (call.method) {
-                // Android's own "save as" screen for this one file (any
-                // folder, Drive, an SD card; no permission). Answers true
-                // when saved, false when they backed out.
-                "saveAs" -> {
-                    val path = call.argument<String>("path")
-                    val name = call.argument<String>("name") ?: "file"
-                    val mime = call.argument<String>("mime") ?: "application/octet-stream"
-                    if (path == null || pendingSaveAs != null) {
-                        result.success(false)
-                        return@setMethodCallHandler
-                    }
-                    pendingSaveAs = File(path) to result
-                    try {
-                        activity.startActivityForResult(
-                            android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
-                                .addCategory(android.content.Intent.CATEGORY_OPENABLE)
-                                .setType(mime)
-                                .putExtra(android.content.Intent.EXTRA_TITLE, name),
-                            SAVE_AS_REQUEST,
-                        )
-                    } catch (e: Throwable) {
-                        Log.w(TAG, "saveAs could not open", e)
-                        pendingSaveAs = null
-                        result.success(false)
-                    }
-                }
                 "toH264" -> {
                     val input = call.argument<String>("input")
                     val output = call.argument<String>("output")
@@ -265,35 +235,5 @@ class MediaSaveChannel(private val activity: Activity) {
             Log.w(TAG, "shrinkVideo could not start", e)
             result.success(false)
         }
-    }
-
-    /** The file and call waiting on the "save as" screen. */
-    private var pendingSaveAs: Pair<File, MethodChannel.Result>? = null
-
-    /**
-     * The "save as" screen answered (TrulyMediaPlugin passes every
-     * activity result here); true when it was ours.
-     */
-    fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?): Boolean {
-        if (requestCode != SAVE_AS_REQUEST) return false
-        val (source, result) = pendingSaveAs ?: return true
-        pendingSaveAs = null
-        val uri = data?.data
-        if (resultCode != android.app.Activity.RESULT_OK || uri == null) {
-            result.success(false)
-            return true
-        }
-        Thread {
-            val ok = try {
-                activity.contentResolver.openOutputStream(uri, "w")?.use { out ->
-                    source.inputStream().use { it.copyTo(out) }
-                } != null
-            } catch (e: Throwable) {
-                Log.w(TAG, "saveAs write failed", e)
-                false
-            }
-            activity.runOnUiThread { result.success(ok) }
-        }.start()
-        return true
     }
 }

@@ -37,6 +37,10 @@ dependencies:
   # No permission.
   truly_folder_access:
     path: ../truly_folder_access
+  # "Save to phone": where a file goes and the words that say so
+  # (2026-12-25, out of this package).
+  truly_save:
+    path: ../truly_save
   # A QR code in a picture shown full screen: where it goes, Open in
   # browser and Copy (QrLinkBar, 2026-12-19). Pure Dart, no permission.
   truly_qr:
@@ -53,8 +57,8 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
-  # Android's "save as" screen and the phone's own video encoder (android/,
-  # MediaSaveChannel.kt). iOS has none of it yet.
+  # The phone's own video encoder (android/, MediaSaveChannel.kt). iOS has
+  # none of it yet.
   # No permission to read the phone's photos: that is truly_media_library's
   # (the user asked, 2026-10-26).
   plugin:

@@ -11,10 +11,9 @@ import io.flutter.plugin.common.BinaryMessenger
  * photo manager and, later, All In One), made with the activity once one is
  * attached:
  *
- *   trustedmutuals/media_save     MediaSaveChannel.kt: Android's "save as"
- *                                 screen, a video the phone can play
- *                                 (saving into shared folders is
- *                                 truly_folder_access's since 2026-12-19)
+ *   trustedmutuals/media_save     MediaSaveChannel.kt: a video the phone can
+ *                                 play, or a smaller one (saving to the
+ *                                 phone is truly_folder_access's)
  *   trustedmutuals/clipboard_image ClipboardImageChannel.kt: a picture onto
  *                                 the clipboard (Copy in the picture viewer)
  *
@@ -48,12 +47,7 @@ class TrulyMediaPlugin : FlutterPlugin, ActivityAware {
 
     private fun attach(binding: ActivityPluginBinding) {
         val messenger = messenger ?: return
-        val save = MediaSaveChannel(binding.activity)
-        save.register(messenger)
-        // Android's "save as" screen answers here (2026-11-27).
-        binding.addActivityResultListener { requestCode, resultCode, data ->
-            save.onActivityResult(requestCode, resultCode, data)
-        }
+        MediaSaveChannel(binding.activity).register(messenger)
         ClipboardImageChannel(binding.activity).register(messenger)
     }
 }

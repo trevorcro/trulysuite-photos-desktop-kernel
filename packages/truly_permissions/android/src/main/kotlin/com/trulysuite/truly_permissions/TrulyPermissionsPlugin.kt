@@ -529,6 +529,7 @@ class TrulyPermissionsPlugin : FlutterPlugin, ActivityAware {
                 "android.permission.READ_CONTACTS" to ANY,
                 "android.permission.WRITE_CONTACTS" to ANY,
             ),
+            "calendar" to listOf("android.permission.READ_CALENDAR" to ANY),
             "camera" to listOf("android.permission.CAMERA" to ANY),
             "microphone" to listOf("android.permission.RECORD_AUDIO" to ANY),
             "phone" to listOf(
