@@ -18,6 +18,8 @@ dependencies:
     path: ../truly_ffmpeg
   truly_ui:
     path: ../truly_ui
+  # Share, where the editor is a video's only screen (onDelete given).
+  share_plus: 13.3.1
   video_player: ^2.14.0
 
 dev_dependencies:
