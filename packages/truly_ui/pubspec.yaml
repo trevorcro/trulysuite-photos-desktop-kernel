@@ -29,11 +29,14 @@ dev_dependencies:
 
 flutter:
   # Which app opened this one (android/, TrulyUiPlugin.kt, 2026-12-09): the
-  # top bar's back does Android's back only when another Truly app did.
+  # top bar's back does Android's back only when another Truly app did. On an
+  # iPhone: each app's build number, shared (ios/, 2026-12-31).
   plugin:
     platforms:
       android:
         package: com.trulysuite.truly_ui
+        pluginClass: TrulyUiPlugin
+      ios:
         pluginClass: TrulyUiPlugin
   # The camera's guard on every Truly web app (2026-11-01): loaded by each
   # web app's index.html as assets/packages/truly_ui/assets/camera_guard.js.

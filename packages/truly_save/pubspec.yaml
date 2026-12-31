@@ -20,6 +20,8 @@ dependencies:
   # A computer's Save as dialog, and the iPhone's share sheet.
   file_selector: ^1.1.0
   share_plus: 13.3.1
+  # A browser's own download (browser_download_web.dart).
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_lints: ^4.0.0

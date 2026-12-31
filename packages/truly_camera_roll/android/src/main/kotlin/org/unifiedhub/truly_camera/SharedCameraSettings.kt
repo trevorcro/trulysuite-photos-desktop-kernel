@@ -37,6 +37,7 @@ object SharedCameraSettings {
     val packages = listOf(
         "org.unifiedhub.android",
         "com.trulysuite.camera",
+        "com.trulysuite.cameralegacy",
         "org.unifiedhub.android.chat",
         "org.unifiedhub.android.camera",
         "org.unifiedhub.android.contacts",

@@ -562,6 +562,9 @@ class TrulyPermissionsPlugin : FlutterPlugin, ActivityAware {
                 "android.permission.ACCESS_FINE_LOCATION" to ANY,
                 "android.permission.ACCESS_COARSE_LOCATION" to ANY,
             ),
+            "locationAlways" to listOf(
+                "android.permission.ACCESS_BACKGROUND_LOCATION" to 29..Int.MAX_VALUE,
+            ),
             "nearby" to listOf(
                 "android.permission.BLUETOOTH_CONNECT" to 31..Int.MAX_VALUE,
                 "android.permission.BLUETOOTH_SCAN" to 31..Int.MAX_VALUE,

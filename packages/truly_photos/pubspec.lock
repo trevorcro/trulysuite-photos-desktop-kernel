@@ -929,6 +929,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  truly_file_source:
+    dependency: transitive
+    description:
+      path: "../truly_file_source"
+      relative: true
+    source: path
+    version: "0.1.0"
   truly_folder_access:
     dependency: transitive
     description:
@@ -961,6 +968,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../truly_qr"
+      relative: true
+    source: path
+    version: "0.1.0"
+  truly_save:
+    dependency: transitive
+    description:
+      path: "../truly_save"
       relative: true
     source: path
     version: "0.1.0"

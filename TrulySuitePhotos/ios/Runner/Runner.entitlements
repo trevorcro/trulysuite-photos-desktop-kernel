@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- truly_ui's TrulyUiPlugin: this app's build number, for A Truly Suite
+	     Launcher (the user, 2026-12-31). Its own group stays
+	     first: what it saves without naming one goes there. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.trulysuite.photos</string>
+		<string>$(AppIdentifierPrefix)com.trulysuite.builds</string>
+	</array>
+</dict>
+</plist>

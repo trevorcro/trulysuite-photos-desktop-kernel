@@ -205,6 +205,7 @@ class TrulyNoticesPlugin : FlutterPlugin {
             "com.trulysuite.hub",
             "com.trulysuite.phone",
             "com.trulysuite.camera",
+            "com.trulysuite.cameralegacy",
             "com.trulysuite.mediaplayer",
             "com.trulysuite.homescreen",
             "org.unifiedhub.android",

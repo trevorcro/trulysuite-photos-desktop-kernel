@@ -1,0 +1,26 @@
+name: truly_app_update
+description: "A newer build of this app is on trulysuite.com: looked up without an account, and shown as a pill above every screen."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+# No truly_api_client and no truly_account: an app without an account uses
+# this too. Never a package that brings a permission.
+dependencies:
+  flutter:
+    sdk: flutter
+  truly_ui:
+    path: ../truly_ui
+  http: ^1.6.0
+  # This app's own version and build number, and where it was installed from.
+  package_info_plus: ^10.2.2
+  # The announcements put away on this device.
+  shared_preferences: ^2.5.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0

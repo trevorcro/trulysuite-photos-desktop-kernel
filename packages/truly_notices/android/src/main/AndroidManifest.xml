@@ -32,6 +32,7 @@
         <package android:name="com.trulysuite.hub" />
         <package android:name="com.trulysuite.phone" />
         <package android:name="com.trulysuite.camera" />
+        <package android:name="com.trulysuite.cameralegacy" />
         <package android:name="com.trulysuite.mediaplayer" />
         <package android:name="com.trulysuite.homescreen" />
         <package android:name="org.unifiedhub.android" />

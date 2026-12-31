@@ -25,6 +25,9 @@ dependencies:
     path: ../packages/truly_trash
   truly_ui:
     path: ../packages/truly_ui
+  # Whether a newer version is on trulysuite.com.
+  truly_app_update:
+    path: ../packages/truly_app_update
   # The Permissions card in settings (the user asked, 2026-10-27).
   truly_permissions:
     path: ../packages/truly_permissions

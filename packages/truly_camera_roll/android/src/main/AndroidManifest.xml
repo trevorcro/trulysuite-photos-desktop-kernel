@@ -22,6 +22,7 @@
     <queries>
         <package android:name="org.unifiedhub.android" />
         <package android:name="com.trulysuite.camera" />
+        <package android:name="com.trulysuite.cameralegacy" />
         <package android:name="org.unifiedhub.android.chat" />
         <package android:name="org.unifiedhub.android.camera" />
         <package android:name="org.unifiedhub.android.contacts" />

@@ -50,6 +50,9 @@ import java.util.concurrent.Executors
  *                                           one file (any folder, a cloud app, an
  *                                           SD card): {uri, where} once written,
  *                                           null when backed out of
+ *   lostPick                                what pick would have answered when
+ *                                           the app was closed behind the
+ *                                           chooser; once, else null
  *   persisted                               [{uri, read, write}] still granted
  *                                           and still there
  *   release {uri}                           the grant given back
@@ -151,6 +154,15 @@ class TrulyFolderAccessPlugin :
     private var pending: MethodChannel.Result? = null
     private var pendingWrite = false
 
+    /**
+     * A folder chosen when no call waits for it: Android closed the app
+     * behind the chooser (a phone short of memory) and started it again to
+     * hand the answer over. Kept for lostPick (the user, 2026-12-30: "after
+     * selecting use this folder it goes to main screen ... then back to the
+     * use this folder screen").
+     */
+    private var lost: Map<String, Any>? = null
+
     /** The file and call waiting on the "save as" screen. */
     private var pendingSave: Pair<File, MethodChannel.Result>? = null
     private val io = Executors.newFixedThreadPool(2)
@@ -196,6 +208,10 @@ class TrulyFolderAccessPlugin :
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         val ctx = context ?: return result.error("folder_access", "no context", null)
         when (call.method) {
+            "lostPick" -> {
+                result.success(lost)
+                lost = null
+            }
             "pick" -> pick(
                 call.argument<List<String>>("initial") ?: emptyList(),
                 call.argument<Boolean>("write") ?: false,
@@ -437,19 +453,25 @@ class TrulyFolderAccessPlugin :
             return true
         }
         if (requestCode != CODE) return false
-        val result = pending ?: return true
+        val result = pending
         pending = null
         val tree = data?.data
         val ctx = context
         if (resultCode != Activity.RESULT_OK || tree == null || ctx == null) {
-            result.success(null)
+            result?.success(null)
             return true
+        }
+        // Nobody waiting: write is taken where the chooser gave it.
+        val wantWrite = if (result == null) {
+            data.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0
+        } else {
+            pendingWrite
         }
         // Write where asked and given; else read only (a provider may give
         // no write: the folder is then shown read-only).
         var write = false
         try {
-            if (pendingWrite) {
+            if (wantWrite) {
                 ctx.contentResolver.takePersistableUriPermission(
                     tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
@@ -461,19 +483,18 @@ class TrulyFolderAccessPlugin :
             try {
                 ctx.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (e: Exception) {
-                result.success(null)
+                result?.success(null)
                 return true
             }
         }
         val id = DocumentsContract.getTreeDocumentId(tree)
-        result.success(
-            mapOf(
-                "uri" to tree.toString(),
-                "name" to folderName(ctx, tree),
-                "write" to write,
-                "where" to whereOf(ctx, DocumentsContract.buildDocumentUriUsingTree(tree, id), id),
-            ),
+        val chosen = mapOf(
+            "uri" to tree.toString(),
+            "name" to folderName(ctx, tree),
+            "write" to write,
+            "where" to whereOf(ctx, DocumentsContract.buildDocumentUriUsingTree(tree, id), id),
         )
+        if (result == null) lost = chosen else result.success(chosen)
         return true
     }
 
