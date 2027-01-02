@@ -54,11 +54,16 @@ if [ "${1:-}" = web ]; then
   exit 0
 fi
 K="$W/kernel/${1:-app.dill.gz.enc}"
-if [ ! -f "$K" ]; then echo "No kernel: a source build."; exit 0; fi
-if [ -z "${TRULY_KERNEL_KEY:-}" ]; then echo "No TRULY_KERNEL_KEY secret: the kernel cannot be opened."; exit 1; fi
-IV=$(head -c 16 "$K" | od -An -tx1 | tr -d ' \n')
-tail -c +17 "$K" | openssl enc -d -aes-256-cbc -K "$TRULY_KERNEL_KEY" -iv "$IV" | gunzip > "$RUNNER_TEMP/app.dill"
-ls -la "$RUNNER_TEMP/app.dill"
+# A private repo may hold it not encrypted (app.dill.gz; Codemagic, 2026-12-31).
+PLAIN="${K%.enc}"
+if [ ! -f "$K" ] && [ -f "$PLAIN" ]; then
+  gunzip -c "$PLAIN" > "$RUNNER_TEMP/app.dill"
+  ls -la "$RUNNER_TEMP/app.dill"
+else
+  if [ ! -f "$K" ]; then echo "No kernel: a source build."; exit 0; fi
+  if [ -z "${TRULY_KERNEL_KEY:-}" ]; then echo "No TRULY_KERNEL_KEY secret: the kernel cannot be opened."; exit 1; fi
+  open_kernel "$K" "$RUNNER_TEMP/app.dill"
+fi
 FT="$FLUTTER_ROOT/packages/flutter_tools"
 cp "$W/.github/scripts/common.dart.patched" "$FT/lib/src/build_system/targets/common.dart"
 rm -f "$FLUTTER_ROOT/bin/cache/flutter_tools.snapshot" "$FLUTTER_ROOT/bin/cache/flutter_tools.stamp"
